@@ -30,11 +30,12 @@ public sealed class Library
 {
     private const int UsualPaceDays = 30;
 
-    private Library(IReadOnlyList<BookView> books, AppSettings settings, DateOnly today)
+    private Library(IReadOnlyList<BookView> books, AppSettings settings, DateOnly today, ActiveTimer? timer)
     {
         Books = books;
         Settings = settings;
         Today = today;
+        Timer = timer;
     }
 
     public IReadOnlyList<BookView> Books { get; }
@@ -42,6 +43,12 @@ public sealed class Library
     public AppSettings Settings { get; }
 
     public DateOnly Today { get; }
+
+    /// <summary>The reading timer, if one is on the go.</summary>
+    public ActiveTimer? Timer { get; }
+
+    public BookView? TimedBook =>
+        Timer is { } timer ? Books.FirstOrDefault(b => b.Current.ReadThrough.Id == timer.ReadThroughId) : null;
 
     public BookView? Find(int bookId) => Books.FirstOrDefault(b => b.Book.Id == bookId);
 
@@ -94,7 +101,7 @@ public sealed class Library
                     .ToList()))
             .ToList();
 
-        return new Library(books, settings, today);
+        return new Library(books, settings, today, data.Timer);
 
         Prediction? PredictionFor(ReadThrough readThrough, Timeline timeline)
         {

@@ -12,10 +12,12 @@ public sealed record NewReadThrough(
     DateOnly? StartedOn = null);
 
 /// <summary>Every change to books and reading history goes through here, so the rules hold everywhere.</summary>
-public sealed class TrackerService(PagePaceDatabase database, TimeProvider clock)
+public sealed partial class TrackerService(PagePaceDatabase database, TimeProvider clock)
 {
     /// <summary>A shorter break than this is ordinary reading rhythm, so resuming keeps the pace history.</summary>
     private static readonly TimeSpan BreakThatResetsPace = TimeSpan.FromDays(3);
+
+    public DateTime NowUtc => UtcNow;
 
     public DateTime NowLocal => clock.GetLocalNow().DateTime;
 
@@ -97,7 +99,7 @@ public sealed class TrackerService(PagePaceDatabase database, TimeProvider clock
     public async Task StartAsync(int readThroughId)
     {
         var today = await TodayAsync().ConfigureAwait(false);
-        await ChangeAsync(readThroughId, r =>
+        await ChangeAsync(readThroughId, (_, r) =>
         {
             Require(r.Status == ReadingStatus.WantToRead, "This book has already been started.");
             r.Status = ReadingStatus.Reading;
@@ -106,8 +108,9 @@ public sealed class TrackerService(PagePaceDatabase database, TimeProvider clock
         }).ConfigureAwait(false);
     }
 
-    public Task PauseAsync(int readThroughId) => ChangeAsync(readThroughId, r =>
+    public Task PauseAsync(int readThroughId) => ChangeAsync(readThroughId, (c, r) =>
     {
+        RequireNotTimed(c, readThroughId);
         Require(r.Status == ReadingStatus.Reading, "Only a book you are reading can be paused.");
         r.Status = ReadingStatus.Paused;
     });
@@ -128,8 +131,9 @@ public sealed class TrackerService(PagePaceDatabase database, TimeProvider clock
         c.Update(r);
     });
 
-    public Task AbandonAsync(int readThroughId) => ChangeAsync(readThroughId, r =>
+    public Task AbandonAsync(int readThroughId) => ChangeAsync(readThroughId, (c, r) =>
     {
+        RequireNotTimed(c, readThroughId);
         Require(r.Status is ReadingStatus.Reading or ReadingStatus.Paused, "Only a started book can be abandoned.");
         r.Status = ReadingStatus.Abandoned;
     });
@@ -148,6 +152,7 @@ public sealed class TrackerService(PagePaceDatabase database, TimeProvider clock
             var (book, readThrough, sessions) = Load(c, readThroughId);
             Require(readThrough.Status is ReadingStatus.Reading or ReadingStatus.Paused,
                 "Only a started book can be finished.");
+            RequireNotTimed(c, readThroughId);
             Require(readThrough.StartedOn is null || finishedOn >= DateOnly.FromDateTime(readThrough.StartedOn.Value),
                 "The finish date can't be before you started.");
 
@@ -377,12 +382,12 @@ public sealed class TrackerService(PagePaceDatabase database, TimeProvider clock
         }
     }
 
-    private Task ChangeAsync(int readThroughId, Action<ReadThrough> change) =>
+    private Task ChangeAsync(int readThroughId, Action<SQLiteConnection, ReadThrough> change) =>
         WriteAsync(c =>
         {
             var readThrough = c.Find<ReadThrough>(readThroughId)
                 ?? throw new TrackerException("That book no longer exists.");
-            change(readThrough);
+            change(c, readThrough);
             c.Update(readThrough);
         });
 

@@ -11,6 +11,10 @@ public sealed class CoverView : Border
     public static readonly BindableProperty BookTitleProperty = BindableProperty.Create(
         nameof(BookTitle), typeof(string), typeof(CoverView), string.Empty, propertyChanged: OnChanged);
 
+    /// <summary>A picture that is not saved on the device. Used when there is no <see cref="CoverPath"/>.</summary>
+    public static readonly BindableProperty CoverSourceProperty = BindableProperty.Create(
+        nameof(CoverSource), typeof(ImageSource), typeof(CoverView), propertyChanged: OnChanged);
+
     private readonly Image _image = new() { Aspect = Aspect.AspectFill };
 
     private readonly Label _initial = new()
@@ -37,6 +41,12 @@ public sealed class CoverView : Border
         set => SetValue(CoverPathProperty, value);
     }
 
+    public ImageSource? CoverSource
+    {
+        get => (ImageSource?)GetValue(CoverSourceProperty);
+        set => SetValue(CoverSourceProperty, value);
+    }
+
     public string BookTitle
     {
         get => (string)GetValue(BookTitleProperty);
@@ -47,11 +57,11 @@ public sealed class CoverView : Border
     {
         var view = (CoverView)bindable;
         var title = view.BookTitle?.Trim();
-        var hasPicture = view.CoverPath is { } path && File.Exists(path);
+        var picture = view.CoverPath is { } path && File.Exists(path) ? ImageSource.FromFile(path) : view.CoverSource;
 
         view._initial.Text = string.IsNullOrEmpty(title) ? "?" : title[..1].ToUpperInvariant();
-        view._initial.IsVisible = !hasPicture;
-        view._image.IsVisible = hasPicture;
-        view._image.Source = hasPicture ? ImageSource.FromFile(view.CoverPath) : null;
+        view._initial.IsVisible = picture is null;
+        view._image.IsVisible = picture is not null;
+        view._image.Source = picture;
     }
 }

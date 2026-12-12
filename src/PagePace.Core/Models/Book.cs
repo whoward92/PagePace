@@ -27,6 +27,9 @@ public sealed class Book
     /// <summary>File name inside the covers folder, never a full path.</summary>
     public string? CoverFile { get; set; }
 
+    /// <summary>Which work this is on openlibrary.org, shared by all its editions.</summary>
+    public string? OpenLibraryKey { get; set; }
+
     public DateTime CreatedUtc { get; set; }
 
     [Ignore]

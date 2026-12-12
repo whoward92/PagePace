@@ -48,13 +48,14 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
     public async Task<LibraryData> LoadAsync()
     {
         var db = await GetConnectionAsync().ConfigureAwait(false);
-        var data = new LibraryData([], [], []);
+        var data = new LibraryData([], [], [], null);
 
         // One transaction, so a write in between cannot produce a half-updated picture.
         await db.RunInTransactionAsync(c => data = new LibraryData(
             c.Table<Book>().ToList(),
             c.Table<ReadThrough>().ToList(),
-            c.Table<ReadingSession>().ToList())).ConfigureAwait(false);
+            c.Table<ReadingSession>().ToList(),
+            c.Table<ActiveTimer>().FirstOrDefault())).ConfigureAwait(false);
         return data;
     }
 
@@ -124,4 +125,5 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
 public sealed record LibraryData(
     IReadOnlyList<Book> Books,
     IReadOnlyList<ReadThrough> ReadThroughs,
-    IReadOnlyList<ReadingSession> Sessions);
+    IReadOnlyList<ReadingSession> Sessions,
+    ActiveTimer? Timer);

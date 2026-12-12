@@ -12,7 +12,7 @@ namespace PagePace.App.ViewModels;
 
 public sealed partial class HomeViewModel(
     TrackerService tracker, ProgressLogger progress, AppPaths paths, IDialogs dialogs, ILogger<HomeViewModel> logger)
-    : BaseViewModel(dialogs, logger), ILoadable
+    : BaseViewModel(dialogs, logger), ILoadable, ITicking
 {
     public ObservableCollection<CurrentBookRow> Books { get; } = [];
 
@@ -34,7 +34,7 @@ public sealed partial class HomeViewModel(
     public Task LoadAsync() => RunAsync(ReloadAsync);
 
     [RelayCommand]
-    private static Task AddBookAsync() => Routes.ToNewBookAsync();
+    private static Task AddBookAsync() => Routes.ToFindBookAsync();
 
     [RelayCommand]
     private static Task OpenSettingsAsync() => Routes.ToSettingsAsync();
@@ -49,16 +49,39 @@ public sealed partial class HomeViewModel(
         WeekPages = $"{week.Pages:N0}";
         WeekWords = Display.Words(week.Words);
 
+        var timed = library.TimedBook;
         Books.Clear();
         foreach (var book in library.Books
                      .Where(b => b.Status == ReadingStatus.Reading)
-                     .OrderByDescending(Display.LastActive))
+                     .OrderByDescending(b => b == timed)
+                     .ThenByDescending(Display.LastActive))
         {
-            Books.Add(new CurrentBookRow(book, library.Today, paths.CoverPath(book.Book.CoverFile), LogAsync, PauseAsync));
+            Books.Add(new CurrentBookRow(
+                book,
+                library.Today,
+                paths.CoverPath(book.Book.CoverFile),
+                book == timed ? library.Timer : null,
+                library.Timer is null,
+                LogAsync,
+                PauseAsync,
+                StartTimerAsync));
         }
 
         IsEmpty = Books.Count == 0;
+        Tick();
     }
+
+    public void Tick()
+    {
+        foreach (var row in Books)
+            row.Tick(tracker.NowUtc);
+    }
+
+    private Task StartTimerAsync(CurrentBookRow row) => RunAsync(async () =>
+    {
+        await tracker.StartTimerAsync(row.View.Current.ReadThrough.Id);
+        await Routes.ToTimerAsync();
+    });
 
     private Task LogAsync(CurrentBookRow row) => RunAsync(async () =>
     {
@@ -77,8 +100,11 @@ public sealed partial class CurrentBookRow(
     BookView view,
     DateOnly today,
     string? coverPath,
+    ActiveTimer? timer,
+    bool canStartTimer,
     Func<CurrentBookRow, Task> log,
-    Func<CurrentBookRow, Task> pause) : ObservableObject
+    Func<CurrentBookRow, Task> pause,
+    Func<CurrentBookRow, Task> startTimer) : ObservableObject
 {
     public BookView View => view;
 
@@ -101,6 +127,28 @@ public sealed partial class CurrentBookRow(
     public bool IsStalled => view.Current.Prediction!.Kind == PredictionKind.Stalled;
 
     public string Placeholder => view.Current.ReadThrough.TrackingMode == TrackingMode.Percent ? "Now at %" : "Now on page";
+
+    public bool IsTimed => timer is not null;
+
+    /// <summary>While timed, progress is logged by stopping the timer, so its pages and minutes stay together.</summary>
+    public bool CanLog => timer is null;
+
+    public bool CanStartTimer => canStartTimer;
+
+    [ObservableProperty]
+    public partial string TimerText { get; set; } = string.Empty;
+
+    public void Tick(DateTime nowUtc)
+    {
+        if (timer is not null)
+            TimerText = Display.Timer(timer, nowUtc);
+    }
+
+    [RelayCommand]
+    private Task StartTimerAsync() => startTimer(this);
+
+    [RelayCommand]
+    private static Task OpenTimerAsync() => Routes.ToTimerAsync();
 
     [ObservableProperty]
     public partial string NewPosition { get; set; } = string.Empty;

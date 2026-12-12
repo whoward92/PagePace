@@ -26,6 +26,28 @@ public class DatabaseAndBackupTests
     }
 
     [Fact]
+    public async Task Books_and_history_from_the_first_release_are_kept()
+    {
+        SQLitePCL.Batteries_V2.Init();
+        await using var app = new TestApp();
+        var day = new DateTime(2026, 6, 1, 19, 0, 0).Ticks;
+        using (var old = new SQLiteConnection(app.Paths.DatabasePath))
+        {
+            Migrations.Apply(old, 1);
+            old.Execute("INSERT INTO Book (Title, Authors, TotalPages, IsPageCountEstimated, CoverFile, CreatedUtc) VALUES ('Dune', 'Frank Herbert', 400, 0, 'a.jpg', ?)", day);
+            old.Execute("INSERT INTO ReadThrough (BookId, Status, TrackingMode, StartPosition, TrackedFromLocal, StartedOn, CreatedUtc) VALUES (1, 1, 0, 120, ?, ?, ?)", day, day, day);
+            old.Execute("INSERT INTO ReadingSession (ReadThroughId, LoggedLocal, LoggedUtc, EndPosition, Kind) VALUES (1, ?, ?, 150, 0)", day, day);
+        }
+
+        var library = await app.Tracker.GetLibraryAsync();
+
+        var book = Assert.Single(library.Books);
+        Assert.Equal(("Dune", "a.jpg", null), (book.Book.Title, book.Book.CoverFile, book.Book.OpenLibraryKey));
+        Assert.Equal((150, 30), (book.Current.Timeline.CurrentPosition, book.Current.Timeline.PagesRead));
+        Assert.Null(library.Timer);
+    }
+
+    [Fact]
     public async Task Database_from_a_newer_app_is_refused()
     {
         SQLitePCL.Batteries_V2.Init();

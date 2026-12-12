@@ -62,9 +62,14 @@
                                     <ImageButton Grid.Column="2" AutomationId="OpenBook" Command="{Binding OpenCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="{Binding Title, StringFormat='Open {0}'}" Source="open.png" VerticalOptions="Center" WidthRequest="44" />
                                 </Grid>
                                 <Button Command="{Binding PauseCommand}" HorizontalOptions="Start" IsVisible="{Binding IsStalled}" Style="{StaticResource QuietButton}" Text="Pause this book" />
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" IsVisible="{Binding CanLog}">
                                     <Entry AutomationId="NewPosition" Keyboard="Numeric" Placeholder="{Binding Placeholder}" ReturnCommand="{Binding UpdateCommand}" ReturnType="Done" Text="{Binding NewPosition}" />
                                     <Button Grid.Column="1" AutomationId="UpdatePosition" Command="{Binding UpdateCommand}" Text="Update" />
+                                    <ImageButton Grid.Column="2" AutomationId="StartTimer" Command="{Binding StartTimerCommand}" HeightRequest="44" IsVisible="{Binding CanStartTimer}" Padding="8" SemanticProperties.Description="{Binding Title, StringFormat='Time reading {0}'}" Source="timer.png" WidthRequest="44" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsTimed}">
+                                    <Label AutomationId="TimerText" Style="{StaticResource Body}" Text="{Binding TimerText}" VerticalOptions="Center" />
+                                    <Button Grid.Column="1" AutomationId="OpenTimer" Command="{Binding OpenTimerCommand}" Text="Open timer" />
                                 </Grid>
                             </VerticalStackLayout>
                         </Border>

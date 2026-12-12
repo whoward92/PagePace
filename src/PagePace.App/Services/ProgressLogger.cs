@@ -41,14 +41,16 @@ public sealed class ProgressLogger(TrackerService tracker, IDialogs dialogs)
             }
         }
 
-        if (position >= book.Current.Timeline.EndPosition &&
-            await dialogs.ConfirmAsync("Finished?", $"You've reached the end of {book.Book.Title}.", "Mark as finished", "Not yet"))
-        {
+        if (await IsFinishedAsync(book, position))
             await Routes.ToFinishAsync(book.Book.Id);
-        }
 
         return true;
     }
+
+    /// <summary>Asks a reader who reached the last page whether they are done with the book.</summary>
+    public async Task<bool> IsFinishedAsync(BookView book, double position) =>
+        position >= book.Current.Timeline.EndPosition &&
+        await dialogs.ConfirmAsync("Finished?", $"You've reached the end of {book.Book.Title}.", "Mark as finished", "Not yet");
 
     public static double ParsePosition(string? input, TrackingMode mode)
     {

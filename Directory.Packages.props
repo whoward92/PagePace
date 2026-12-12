@@ -7,6 +7,7 @@
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <PackageVersion Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
     <!-- Keep these two on the same SQLitePCLRaw line so one native SQLite ends up in the APK. -->
     <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />

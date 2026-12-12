@@ -16,10 +16,11 @@ public sealed partial class BookViewModel(
     CoverStore covers,
     AppPaths paths,
     IDialogs dialogs,
-    ILogger<BookViewModel> logger) : BaseViewModel(dialogs, logger), ILoadable, IQueryAttributable
+    ILogger<BookViewModel> logger) : BaseViewModel(dialogs, logger), ILoadable, ITicking, IQueryAttributable
 {
     private int _bookId;
     private BookView? _view;
+    private ActiveTimer? _timer;
 
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
@@ -62,6 +63,19 @@ public sealed partial class BookViewModel(
 
     [ObservableProperty]
     public partial bool IsReading { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsTimed { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanStartTimer { get; set; }
+
+    /// <summary>While timed, progress is logged by stopping the timer.</summary>
+    [ObservableProperty]
+    public partial bool CanLog { get; set; }
+
+    [ObservableProperty]
+    public partial string TimerText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsStarted { get; set; }
@@ -117,7 +131,12 @@ public sealed partial class BookViewModel(
         CanStart = view.Status == ReadingStatus.WantToRead;
         CanResume = view.Status is ReadingStatus.Paused or ReadingStatus.Finished or ReadingStatus.Abandoned;
         CanReadAgain = view.Status is ReadingStatus.Finished or ReadingStatus.Abandoned;
-        CanFinish = view.Status is ReadingStatus.Reading or ReadingStatus.Paused;
+        _timer = view == library.TimedBook ? library.Timer : null;
+        IsTimed = _timer is not null;
+        CanLog = IsReading && !IsTimed;
+        CanStartTimer = IsReading && library.Timer is null;
+        CanFinish = !IsTimed && view.Status is ReadingStatus.Reading or ReadingStatus.Paused;
+        Tick();
         ResumeText = view.Status == ReadingStatus.Paused ? "Resume" : "Reopen";
 
         StatusText = view.Status switch
@@ -135,6 +154,12 @@ public sealed partial class BookViewModel(
             new[] { Display.Stars(readThrough.Rating), readThrough.Review }.Where(s => !string.IsNullOrEmpty(s)));
         EarlierReads = string.Join(Environment.NewLine, view.ReadThroughs.Skip(1).Select(EarlierRead));
         Sessions = timeline.Entries.Reverse().Select(e => new SessionRow(e, mode, EditSessionAsync, DeleteSessionAsync)).ToList();
+    }
+
+    public void Tick()
+    {
+        if (_timer is { } timer)
+            TimerText = Display.Timer(timer, tracker.NowUtc);
     }
 
     private static string EarlierRead(ReadThroughView read)
@@ -160,6 +185,19 @@ public sealed partial class BookViewModel(
             await ReloadAsync();
         }
     });
+
+    [RelayCommand]
+    private Task StartTimerAsync() => RunAsync(async () =>
+    {
+        if (_view is not { } view)
+            return;
+
+        await tracker.StartTimerAsync(view.Current.ReadThrough.Id);
+        await Routes.ToTimerAsync();
+    });
+
+    [RelayCommand]
+    private static Task OpenTimerAsync() => Routes.ToTimerAsync();
 
     [RelayCommand]
     private Task StartAsync() => ChangeAsync(tracker.StartAsync);

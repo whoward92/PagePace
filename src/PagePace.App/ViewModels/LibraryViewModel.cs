@@ -47,7 +47,7 @@ public sealed partial class LibraryViewModel(
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
     [RelayCommand]
-    private static Task AddBookAsync() => Routes.ToNewBookAsync();
+    private static Task AddBookAsync() => Routes.ToFindBookAsync();
 
     private void ApplyFilter()
     {

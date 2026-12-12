@@ -3,7 +3,10 @@
   <!-- Data stays on this device: no automatic cloud backup. -->
   <application android:allowBackup="false" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
 
-  <!-- Taking cover photos. Choosing one uses the system picker, which needs no permission. -->
+  <!-- Looking books up on openlibrary.org, only when asked to. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+
+  <!-- Scanning barcodes and taking cover photos. Choosing one uses the system picker, which needs no permission. -->
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />

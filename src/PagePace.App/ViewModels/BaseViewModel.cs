@@ -12,6 +12,8 @@ public abstract partial class BaseViewModel(IDialogs dialogs, ILogger logger) : 
 
     protected IDialogs Dialogs => dialogs;
 
+    protected ILogger Logger => logger;
+
     /// <summary>
     /// Runs one action at a time and turns failures into a message. Broken rules explain themselves;
     /// anything else is a fault, so it is logged and described honestly.
@@ -46,4 +48,10 @@ public abstract partial class BaseViewModel(IDialogs dialogs, ILogger logger) : 
 public interface ILoadable
 {
     Task LoadAsync();
+}
+
+/// <summary>A screen showing running time. Called once a second while visible.</summary>
+public interface ITicking
+{
+    void Tick();
 }

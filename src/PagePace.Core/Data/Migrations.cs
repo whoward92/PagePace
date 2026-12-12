@@ -57,6 +57,20 @@ public static class Migrations
             "CREATE INDEX IX_ReadingSession_ReadThroughId ON ReadingSession (ReadThroughId)",
             "CREATE TABLE Setting (Key TEXT PRIMARY KEY NOT NULL, Value TEXT NOT NULL)",
         ],
+
+        // 2: online catalogue key, reading timer
+        [
+            "ALTER TABLE Book ADD COLUMN OpenLibraryKey TEXT NULL",
+            """
+            CREATE TABLE ActiveTimer (
+                Id INTEGER PRIMARY KEY NOT NULL CHECK (Id = 1),
+                ReadThroughId INTEGER NOT NULL REFERENCES ReadThrough (Id) ON DELETE CASCADE,
+                RunningSinceUtc INTEGER NULL,
+                PausedUtc INTEGER NULL,
+                EarlierSeconds INTEGER NOT NULL
+            )
+            """,
+        ],
     ];
 
     public static int LatestVersion => Steps.Length;

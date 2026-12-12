@@ -32,6 +32,12 @@ internal static class Display
         return $"≈ {PredictionText.Count(rounded, "word")}";
     }
 
+    public static string Timer(ActiveTimer timer, DateTime nowUtc)
+    {
+        var time = PredictionText.Duration(timer.Elapsed(nowUtc).TotalHours);
+        return timer.IsPaused ? $"Timer paused at {time}" : $"Reading for {time}";
+    }
+
     public static DateTime LastActive(BookView book) =>
         book.Current.Timeline.Entries.Select(e => e.Session.LoggedLocal)
             .Append(book.Current.ReadThrough.TrackedFromLocal).Max();

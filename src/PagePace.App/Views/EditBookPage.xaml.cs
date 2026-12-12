@@ -18,6 +18,6 @@ public sealed partial class EditBookPage : LoadingPage
 
         // The photo picker hides this page without leaving it. Only clean up once it has really gone.
         if (!Navigation.NavigationStack.Contains(this))
-            _viewModel.DiscardUnusedCovers();
+            _viewModel.Close();
     }
 }

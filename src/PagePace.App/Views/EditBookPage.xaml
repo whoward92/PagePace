@@ -63,6 +63,7 @@
                     <controls:CoverView BookTitle="{Binding Title}" CoverPath="{Binding CoverPath}" HeightRequest="144" VerticalOptions="Start" />
                     <VerticalStackLayout Grid.Column="1" Spacing="8">
                         <Label Style="{StaticResource SectionTitle}" Text="Cover" />
+                        <Label IsVisible="{Binding IsFetchingCover}" Style="{StaticResource Muted}" Text="Fetching the cover…" />
                         <Button Command="{Binding PickCoverCommand}" Style="{StaticResource QuietButton}" Text="Choose a picture" />
                         <Button Command="{Binding TakeCoverCommand}" IsVisible="{Binding CanTakePhoto}" Style="{StaticResource QuietButton}" Text="Take a photo" />
                         <Button Command="{Binding RemoveCoverCommand}" IsVisible="{Binding HasCover}" Style="{StaticResource QuietButton}" Text="Remove" />

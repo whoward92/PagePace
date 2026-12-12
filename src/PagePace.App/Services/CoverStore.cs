@@ -15,6 +15,14 @@ public sealed class CoverStore(AppPaths paths)
 
     public async Task<string?> TakeAsync() => await SaveAsync(await MediaPicker.Default.CapturePhotoAsync(Options()));
 
+    /// <summary>Saves a picture that is already in memory.</summary>
+    public async Task<string> SaveAsync(byte[] picture, string extension)
+    {
+        var name = $"{Guid.NewGuid():N}{extension}";
+        await File.WriteAllBytesAsync(Path.Combine(paths.CoversDirectory, name), picture);
+        return name;
+    }
+
     public void Delete(string? coverFile)
     {
         if (paths.CoverPath(coverFile) is not { } path)

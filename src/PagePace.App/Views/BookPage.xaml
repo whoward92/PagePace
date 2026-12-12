@@ -47,7 +47,11 @@
                     <VerticalStackLayout IsVisible="{Binding IsReading}" Spacing="4">
                         <Label AutomationId="Prediction" Style="{StaticResource Emphasis}" Text="{Binding Headline}" />
                         <Label AutomationId="PredictionDetail" Style="{StaticResource Muted}" Text="{Binding Detail}" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,8,0,0">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsTimed}" Margin="0,8,0,0">
+                            <Label AutomationId="BookTimerText" Style="{StaticResource Body}" Text="{Binding TimerText}" VerticalOptions="Center" />
+                            <Button Grid.Column="1" AutomationId="BookOpenTimer" Command="{Binding OpenTimerCommand}" Text="Open timer" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding CanLog}" Margin="0,8,0,0">
                             <Entry AutomationId="BookNewPosition" Keyboard="Numeric" Placeholder="{Binding Placeholder}" ReturnCommand="{Binding UpdateCommand}" ReturnType="Done" Text="{Binding NewPosition}" />
                             <Button Grid.Column="1" AutomationId="BookUpdatePosition" Command="{Binding UpdateCommand}" Text="Update" />
                         </Grid>
@@ -57,9 +61,10 @@
 
             <FlexLayout AlignItems="Center" Wrap="Wrap">
                 <Button Command="{Binding StartCommand}" IsVisible="{Binding CanStart}" Margin="0,0,8,8" Text="Start reading" />
+                <Button AutomationId="BookStartTimer" Command="{Binding StartTimerCommand}" IsVisible="{Binding CanStartTimer}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Start timer" />
                 <Button Command="{Binding FinishCommand}" IsVisible="{Binding CanFinish}" Margin="0,0,8,8" Text="Finish" />
                 <Button Command="{Binding ReadAgainCommand}" IsVisible="{Binding CanReadAgain}" Margin="0,0,8,8" Text="Read again" />
-                <Button Command="{Binding PauseCommand}" IsVisible="{Binding IsReading}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Pause" />
+                <Button Command="{Binding PauseCommand}" IsVisible="{Binding CanLog}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Pause" />
                 <Button Command="{Binding ResumeCommand}" IsVisible="{Binding CanResume}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="{Binding ResumeText}" />
                 <Button Command="{Binding AbandonCommand}" IsVisible="{Binding CanFinish}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Abandon" />
             </FlexLayout>

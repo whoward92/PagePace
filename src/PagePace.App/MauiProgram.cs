@@ -3,8 +3,12 @@ using PagePace.App.Services;
 using PagePace.App.ViewModels;
 using PagePace.App.Views;
 using PagePace.Core.Backup;
+using PagePace.Core.Books;
 using PagePace.Core.Data;
 using PagePace.Core.Tracking;
+#if ANDROID
+using ZXing.Net.Maui.Controls;
+#endif
 
 namespace PagePace.App;
 
@@ -21,6 +25,10 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
+#if ANDROID
+        builder.UseBarcodeReader();
+#endif
+
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
@@ -33,9 +41,12 @@ public static class MauiProgram
         services.AddSingleton<PagePaceDatabase>();
         services.AddSingleton<TrackerService>();
         services.AddSingleton<BackupService>();
+        services.AddSingleton(_ => CreateCatalogueHttpClient());
+        services.AddSingleton<OpenLibraryClient>();
 
         services.AddSingleton<IDialogs, Dialogs>();
         services.AddSingleton<CoverStore>();
+        services.AddSingleton<CoverDownloader>();
         services.AddSingleton<ProgressLogger>();
         services.AddSingleton<BackupFiles>();
 
@@ -43,10 +54,20 @@ public static class MauiProgram
         services.AddTransient<LibraryViewModel>().AddTransient<LibraryPage>();
         services.AddTransient<BookViewModel>().AddTransient<BookPage>();
         services.AddTransient<EditBookViewModel>().AddTransient<EditBookPage>();
+        services.AddTransient<FindBookViewModel>().AddTransient<FindBookPage>();
+        services.AddTransient<TimerViewModel>().AddTransient<TimerPage>();
         services.AddTransient<SessionViewModel>().AddTransient<SessionPage>();
         services.AddTransient<FinishViewModel>().AddTransient<FinishPage>();
         services.AddTransient<SettingsViewModel>().AddTransient<SettingsPage>();
 
         return builder.Build();
+    }
+
+    /// <summary>Names the app and nothing else: no device details and no contact address.</summary>
+    private static HttpClient CreateCatalogueHttpClient()
+    {
+        var http = new HttpClient();
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"PagePace/{AppInfo.Current.Version.ToString(2)}");
+        return http;
     }
 }
