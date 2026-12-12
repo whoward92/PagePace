@@ -13,14 +13,26 @@
         <VerticalStackLayout MaximumWidthRequest="720" Padding="16" Spacing="16">
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="6">
+                    <Label Style="{StaticResource SectionTitle}" Text="Goals" />
+                    <Label Style="{StaticResource Muted}" Text="Leave a box empty for no goal." />
+                    <Label Style="{StaticResource Muted}" Text="Pages a day" />
+                    <Entry AutomationId="DailyPageGoal" Keyboard="Numeric" Placeholder="No goal" Text="{Binding DailyPageGoal}" />
+                    <Label Style="{StaticResource Muted}" Text="Books a year" />
+                    <Entry AutomationId="YearlyBookGoal" Keyboard="Numeric" Placeholder="No goal" Text="{Binding YearlyBookGoal}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
                     <Label Style="{StaticResource SectionTitle}" Text="Counting" />
                     <Label Style="{StaticResource Muted}" Text="Words on a typical page" />
                     <Entry AutomationId="WordsPerPage" Keyboard="Numeric" Text="{Binding WordsPerPage}" />
                     <Label Style="{StaticResource Muted}" Text="Your reading day ends at. Reading before this counts for the evening before." />
                     <Picker Title="Day ends at" ItemsSource="{Binding DayEndHours}" SelectedIndex="{Binding DayEndHour}" />
-                    <Button AutomationId="SaveSettings" Command="{Binding SaveCommand}" HorizontalOptions="Start" Text="Save" />
                 </VerticalStackLayout>
             </Border>
+
+            <Button AutomationId="SaveSettings" Command="{Binding SaveCommand}" Text="Save" />
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="10">

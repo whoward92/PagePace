@@ -71,6 +71,15 @@ public static class Migrations
             )
             """,
         ],
+
+        // 3: reading queue, finish-by dates
+        [
+            "ALTER TABLE ReadThrough ADD COLUMN QueueOrder INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE ReadThrough ADD COLUMN FinishBy INTEGER NULL",
+
+            // Books already waiting queue up in the order they were added.
+            "UPDATE ReadThrough SET QueueOrder = Id",
+        ],
     ];
 
     public static int LatestVersion => Steps.Length;

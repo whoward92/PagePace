@@ -40,6 +40,31 @@ public static class PredictionText
         return string.Join(" · ", parts);
     }
 
+    public static string FinishBy(FinishByPlan plan, DateOnly today)
+    {
+        if (plan.PagesPerDay is not { } pages)
+            return $"Your finish-by date, {Day(plan.Date, today)}, has passed";
+        if (plan.Date == today)
+            return $"{Count(pages, "page")} left to finish today, as planned";
+
+        return $"{Count(pages, "page")} a day to finish by {Day(plan.Date, today)}" + (plan.IsOnTrack ? " · on track" : string.Empty);
+    }
+
+    /// <summary>Months only: a date would claim more than anyone can know this far ahead.</summary>
+    public static string Slot(QueueSlot slot, DateOnly today)
+    {
+        var finish = Month(slot.Finish, slot.Finish.Year != today.Year);
+        if (slot.Start.Year == slot.Finish.Year && slot.Start.Month == slot.Finish.Month)
+            return slot.Start.Year == today.Year && slot.Start.Month == today.Month ? Capitalise(finish) : $"Around {finish}";
+
+        // One year is enough when both months fall in it.
+        return $"{Capitalise(Month(slot.Start, slot.Start.Year != today.Year && slot.Start.Year != slot.Finish.Year))} to {finish}";
+
+        string Month(DateOnly day, bool withYear) => day.Year == today.Year && day.Month == today.Month
+            ? "this month"
+            : day.ToString(withYear ? "MMMM yyyy" : "MMMM", CultureInfo.CurrentCulture);
+    }
+
     public static string Count(double value, string unit)
     {
         var rounded = Math.Round(value, MidpointRounding.AwayFromZero);

@@ -16,6 +16,12 @@ public sealed partial class SettingsViewModel(
     private bool _isLoaded;
 
     [ObservableProperty]
+    public partial string DailyPageGoal { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string YearlyBookGoal { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string WordsPerPage { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -39,6 +45,8 @@ public sealed partial class SettingsViewModel(
         var settings = await database.GetSettingsAsync();
         WordsPerPage = $"{settings.WordsPerPage}";
         DayEndHour = settings.DayEndHour;
+        DailyPageGoal = ShowGoal(settings.DailyPageGoal);
+        YearlyBookGoal = ShowGoal(settings.YearlyBookGoal);
     }
 
     [RelayCommand]
@@ -47,9 +55,23 @@ public sealed partial class SettingsViewModel(
         if (!int.TryParse(WordsPerPage, NumberStyles.None, CultureInfo.CurrentCulture, out var words))
             throw new TrackerException("Enter words per page as a whole number.");
 
-        await database.SaveSettingsAsync(new AppSettings { WordsPerPage = words, DayEndHour = DayEndHour });
+        await database.SaveSettingsAsync(new AppSettings
+        {
+            WordsPerPage = words,
+            DayEndHour = DayEndHour,
+            DailyPageGoal = ReadGoal(DailyPageGoal, "daily pages"),
+            YearlyBookGoal = ReadGoal(YearlyBookGoal, "books a year"),
+        });
         await Routes.BackAsync();
     });
+
+    private static string ShowGoal(int goal) => goal > 0 ? $"{goal}" : string.Empty;
+
+    /// <summary>An empty box means no goal.</summary>
+    private static int ReadGoal(string text, string name) =>
+        string.IsNullOrWhiteSpace(text) ? 0
+        : int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var goal) ? goal
+        : throw new TrackerException($"Enter your goal for {name} as a whole number, or leave it empty.");
 
     [RelayCommand]
     private Task BackUpAsync() => RunAsync(async () =>

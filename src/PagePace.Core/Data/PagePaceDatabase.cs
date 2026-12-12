@@ -69,6 +69,8 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
         {
             WordsPerPage = Read(nameof(AppSettings.WordsPerPage), AppSettings.DefaultWordsPerPage, 1, 5000),
             DayEndHour = Read(nameof(AppSettings.DayEndHour), AppSettings.DefaultDayEndHour, 0, 11),
+            DailyPageGoal = Read(nameof(AppSettings.DailyPageGoal), 0, 0, 5000),
+            YearlyBookGoal = Read(nameof(AppSettings.YearlyBookGoal), 0, 0, 1000),
         };
 
         int Read(string key, int fallback, int min, int max) =>
@@ -83,12 +85,20 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
             throw new TrackerException("Words per page must be between 1 and 5000.");
         if (settings.DayEndHour is < 0 or > 11)
             throw new TrackerException("The day can end between midnight and 11am.");
+        if (settings.DailyPageGoal is < 0 or > 5000)
+            throw new TrackerException("A daily goal can be up to 5,000 pages.");
+        if (settings.YearlyBookGoal is < 0 or > 1000)
+            throw new TrackerException("A yearly goal can be up to 1,000 books.");
 
         var db = await GetConnectionAsync().ConfigureAwait(false);
         await db.RunInTransactionAsync(c =>
         {
-            c.InsertOrReplace(new Setting { Key = nameof(AppSettings.WordsPerPage), Value = $"{settings.WordsPerPage}" });
-            c.InsertOrReplace(new Setting { Key = nameof(AppSettings.DayEndHour), Value = $"{settings.DayEndHour}" });
+            Write(nameof(AppSettings.WordsPerPage), settings.WordsPerPage);
+            Write(nameof(AppSettings.DayEndHour), settings.DayEndHour);
+            Write(nameof(AppSettings.DailyPageGoal), settings.DailyPageGoal);
+            Write(nameof(AppSettings.YearlyBookGoal), settings.YearlyBookGoal);
+
+            void Write(string key, int value) => c.InsertOrReplace(new Setting { Key = key, Value = $"{value}" });
         }).ConfigureAwait(false);
     }
 

@@ -12,6 +12,9 @@ public sealed record ReadThroughView(
     Prediction? Prediction,
     double WordsPerPage)
 {
+    /// <summary>Null unless a book in progress has a finish-by date and pages left.</summary>
+    public FinishByPlan? FinishBy { get; init; }
+
     public double WordsRead => Timeline.PagesRead * WordsPerPage;
 }
 
@@ -23,6 +26,9 @@ public sealed record BookView(Book Book, IReadOnlyList<ReadThroughView> ReadThro
     public ReadingStatus Status => Current.ReadThrough.Status;
 }
 
+/// <param name="Slot">Null when it is too far off, or there is no pace to go on.</param>
+public sealed record QueuedBook(BookView View, QueueSlot? Slot);
+
 public sealed record PeriodTotals(double Pages, double Words);
 
 /// <summary>An unchanging picture of everything, calculated once from stored sessions.</summary>
@@ -30,12 +36,16 @@ public sealed class Library
 {
     private const int UsualPaceDays = 30;
 
-    private Library(IReadOnlyList<BookView> books, AppSettings settings, DateOnly today, ActiveTimer? timer)
+    private Library(IReadOnlyList<BookView> books, AppSettings settings, DateOnly today, ActiveTimer? timer, double? historicPace)
     {
         Books = books;
         Settings = settings;
         Today = today;
         Timer = timer;
+        TimedEntries = AllTimelines.SelectMany(t => t.Entries).Where(IsTimed).ToList();
+        PagesByDay = PagesEachDay(AllTimelines);
+        IsPaceFromGoal = historicPace is not > 0;
+        UsualPagesPerDay = PaceOrGoal(historicPace, settings);
     }
 
     public IReadOnlyList<BookView> Books { get; }
@@ -50,6 +60,32 @@ public sealed class Library
     public BookView? TimedBook =>
         Timer is { } timer ? Books.FirstOrDefault(b => b.Current.ReadThrough.Id == timer.ReadThroughId) : null;
 
+    public IReadOnlyDictionary<DateOnly, double> PagesByDay { get; }
+
+    /// <summary>Entries with a known duration. Only these say anything about speed.</summary>
+    public IReadOnlyList<TimelineEntry> TimedEntries { get; }
+
+    /// <summary>Pages a day across all books. Falls back to the daily goal, and is null without either.</summary>
+    public double? UsualPagesPerDay { get; }
+
+    /// <summary>There is no recent reading to go on, so <see cref="UsualPagesPerDay"/> is what the reader hopes for.</summary>
+    public bool IsPaceFromGoal { get; }
+
+    /// <summary>Books waiting to be read, in the reader's order, with a rough idea of when.</summary>
+    public IReadOnlyList<QueuedBook> Queue()
+    {
+        var waiting = Books.Where(b => b.Status == ReadingStatus.WantToRead)
+            .OrderBy(b => b.Current.ReadThrough.QueueOrder)
+            .ThenBy(b => b.Current.ReadThrough.Id)
+            .ToList();
+        var slots = QueuePredictor.Predict(
+            Books.Where(b => b.Status == ReadingStatus.Reading).Sum(b => b.Current.Timeline.RemainingPages),
+            waiting.Select(b => b.Current.Timeline.RemainingPages).ToList(),
+            UsualPagesPerDay,
+            Today);
+        return waiting.Zip(slots, (view, slot) => new QueuedBook(view, slot)).ToList();
+    }
+
     public BookView? Find(int bookId) => Books.FirstOrDefault(b => b.Book.Id == bookId);
 
     /// <summary>Pages and words read between two reading days, inclusive.</summary>
@@ -58,6 +94,8 @@ public sealed class Library
 
     /// <summary>Everything ever read, including pages read before a book was added.</summary>
     public PeriodTotals AllTime() => Sum(r => r.Timeline.StartPages + r.Timeline.PagesRead);
+
+    private IEnumerable<Timeline> AllTimelines => Books.SelectMany(b => b.ReadThroughs).Select(r => r.Timeline);
 
     private PeriodTotals Sum(Func<ReadThroughView, double> pagesOf)
     {
@@ -84,8 +122,9 @@ public sealed class Library
             .ToDictionary(t => t.Id, t => t.Timeline);
 
         var readingCount = data.ReadThroughs.Count(r => r.Status == ReadingStatus.Reading);
-        var usualPace = UsualPace(data.ReadThroughs, timelines, settings, today) / Math.Max(1, readingCount);
-        var usualSpeed = PagesPerHour(timelines.Values);
+        var historicPace = UsualPace(data.ReadThroughs, timelines, settings, today);
+        var usualPace = PaceOrGoal(historicPace, settings) / Math.Max(1, readingCount);
+        var usualSpeed = PagesPerHour(timelines.Values.SelectMany(t => t.Entries));
 
         var books = data.Books
             .Where(b => readThroughs[b.Id].Any())
@@ -93,15 +132,24 @@ public sealed class Library
                 book,
                 readThroughs[book.Id]
                     .OrderByDescending(r => r.Id)
-                    .Select(r => new ReadThroughView(
-                        r,
-                        timelines[r.Id],
-                        PredictionFor(r, timelines[r.Id]),
-                        BookMath.WordsPerPage(book, r.TrackingMode, settings)))
+                    .Select(r => ViewOf(book, r))
                     .ToList()))
             .ToList();
 
-        return new Library(books, settings, today, data.Timer);
+        return new Library(books, settings, today, data.Timer, historicPace);
+
+        ReadThroughView ViewOf(Book book, ReadThrough readThrough)
+        {
+            var timeline = timelines[readThrough.Id];
+            var prediction = PredictionFor(readThrough, timeline);
+            return new ReadThroughView(
+                readThrough, timeline, prediction, BookMath.WordsPerPage(book, readThrough.TrackingMode, settings))
+            {
+                FinishBy = readThrough is { Status: ReadingStatus.Reading, FinishBy: { } date }
+                    ? FinishByPlan.For(timeline, prediction, DateOnly.FromDateTime(date), today)
+                    : null,
+            };
+        }
 
         Prediction? PredictionFor(ReadThrough readThrough, Timeline timeline)
         {
@@ -111,11 +159,11 @@ public sealed class Library
             return FinishPredictor.Predict(new PredictionInput
             {
                 RemainingPages = timeline.RemainingPages,
-                PagesByDay = PagesByDay([timeline]),
+                PagesByDay = PagesEachDay([timeline]),
                 TrackedFrom = ReadingDay.Of(readThrough.TrackedFromLocal, settings.DayEndHour),
                 Today = today,
                 UsualPagesPerDay = usualPace,
-                PagesPerHour = PagesPerHour([timeline]) ?? usualSpeed,
+                PagesPerHour = PagesPerHour(timeline.Entries) ?? usualSpeed,
             });
         }
     }
@@ -127,7 +175,7 @@ public sealed class Library
         AppSettings settings,
         DateOnly today)
     {
-        var byDay = PagesByDay(timelines.Values);
+        var byDay = PagesEachDay(timelines.Values);
         if (byDay.Count == 0)
             return null;
 
@@ -149,21 +197,25 @@ public sealed class Library
         return byDay.Where(d => d.Key >= start && d.Key <= last).Sum(d => d.Value) / days;
     }
 
-    private static Dictionary<DateOnly, double> PagesByDay(IEnumerable<Timeline> timelines) =>
+    /// <summary>A goal is better than nothing to plan with, but real reading always wins.</summary>
+    private static double? PaceOrGoal(double? historicPace, AppSettings settings) =>
+        historicPace > 0 ? historicPace : settings.DailyPageGoal > 0 ? settings.DailyPageGoal : null;
+
+    private static Dictionary<DateOnly, double> PagesEachDay(IEnumerable<Timeline> timelines) =>
         timelines.SelectMany(t => t.Entries)
             .GroupBy(e => e.Day)
             .ToDictionary(g => g.Key, g => g.Sum(e => e.Pages));
 
-    private static double? PagesPerHour(IEnumerable<Timeline> timelines)
+    private static bool IsTimed(TimelineEntry entry) => entry.Session.DurationSeconds > 0 && entry.Pages > 0;
+
+    /// <summary>Null when none of the entries were timed.</summary>
+    public static double? PagesPerHour(IEnumerable<TimelineEntry> entries)
     {
         double pages = 0, seconds = 0;
-        foreach (var entry in timelines.SelectMany(t => t.Entries))
+        foreach (var entry in entries.Where(IsTimed))
         {
-            if (entry.Session.DurationSeconds is not > 0 || entry.Pages <= 0)
-                continue;
-
             pages += entry.Pages;
-            seconds += entry.Session.DurationSeconds.Value;
+            seconds += entry.Session.DurationSeconds!.Value;
         }
 
         return seconds > 0 ? pages / (seconds / 3600) : null;

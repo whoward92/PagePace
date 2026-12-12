@@ -9,4 +9,10 @@ public sealed record AppSettings
 
     /// <summary>Hour at which a reading day ends. 3 means reading at 1am belongs to the evening before.</summary>
     public int DayEndHour { get; init; } = DefaultDayEndHour;
+
+    /// <summary>Pages to read each day. 0 means no goal.</summary>
+    public int DailyPageGoal { get; init; }
+
+    /// <summary>Books to finish each calendar year. 0 means no goal.</summary>
+    public int YearlyBookGoal { get; init; }
 }

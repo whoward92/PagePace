@@ -16,8 +16,8 @@
     <ApplicationTitle>PagePace</ApplicationTitle>
     <!-- Cannot change once the app is published. -->
     <ApplicationId>com.willhoward.pagepace</ApplicationId>
-    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
 
     <WindowsPackageType>None</WindowsPackageType>
 
@@ -40,6 +40,7 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.Maui" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <PackageReference Include="Microsoft.Maui.Controls" />
   </ItemGroup>

@@ -10,6 +10,8 @@
     <TabBar>
         <ShellContent Title="Home" ContentTemplate="{DataTemplate views:HomePage}" Icon="tab_home.png" Route="home" />
         <ShellContent Title="Library" ContentTemplate="{DataTemplate views:LibraryPage}" Icon="tab_library.png" Route="library" />
+        <ShellContent Title="Up Next" ContentTemplate="{DataTemplate views:UpNextPage}" Icon="tab_up_next.png" Route="up-next" />
+        <ShellContent Title="Stats" ContentTemplate="{DataTemplate views:StatsPage}" Icon="tab_stats.png" Route="stats" />
     </TabBar>
 
 </Shell>

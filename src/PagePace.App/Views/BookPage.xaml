@@ -47,6 +47,17 @@
                     <VerticalStackLayout IsVisible="{Binding IsReading}" Spacing="4">
                         <Label AutomationId="Prediction" Style="{StaticResource Emphasis}" Text="{Binding Headline}" />
                         <Label AutomationId="PredictionDetail" Style="{StaticResource Muted}" Text="{Binding Detail}" />
+                        <Label AutomationId="BookFinishBy" IsVisible="{Binding HasFinishBy}" Style="{StaticResource Body}" Text="{Binding FinishBy}" />
+                        <Button AutomationId="PlanFinish" Command="{Binding PickFinishByCommand}" HorizontalOptions="Start" IsVisible="{Binding CanPlanFinish}" Margin="0,4,0,0" Style="{StaticResource QuietButton}" Text="{Binding PlanFinishText}" />
+                        <VerticalStackLayout IsVisible="{Binding IsPickingFinishBy}" Spacing="6">
+                            <Label Style="{StaticResource Muted}" Text="Finish by" />
+                            <DatePicker AutomationId="FinishByDate" Date="{Binding FinishByDate}" MinimumDate="{Binding Today}" />
+                            <FlexLayout AlignItems="Center" Wrap="Wrap">
+                                <Button AutomationId="SaveFinishBy" Command="{Binding SaveFinishByCommand}" Margin="0,0,8,8" Text="Save date" />
+                                <Button AutomationId="RemoveFinishBy" Command="{Binding RemoveFinishByCommand}" IsVisible="{Binding HasFinishBy}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Remove date" />
+                                <Button Command="{Binding CancelFinishByCommand}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Cancel" />
+                            </FlexLayout>
+                        </VerticalStackLayout>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsTimed}" Margin="0,8,0,0">
                             <Label AutomationId="BookTimerText" Style="{StaticResource Body}" Text="{Binding TimerText}" VerticalOptions="Center" />
                             <Button Grid.Column="1" AutomationId="BookOpenTimer" Command="{Binding OpenTimerCommand}" Text="Open timer" />

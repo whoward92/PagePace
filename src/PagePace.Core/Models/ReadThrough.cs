@@ -33,5 +33,11 @@ public sealed class ReadThrough
 
     public string? Review { get; set; }
 
+    /// <summary>Place among the books waiting to be read, lowest first. Means nothing once started.</summary>
+    public int QueueOrder { get; set; }
+
+    /// <summary>Reading day the reader wants to finish by.</summary>
+    public DateTime? FinishBy { get; set; }
+
     public DateTime CreatedUtc { get; set; }
 }

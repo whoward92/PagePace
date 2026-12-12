@@ -1,3 +1,4 @@
+using LiveChartsCore.SkiaSharpView.Maui;
 using Microsoft.Extensions.Logging;
 using PagePace.App.Services;
 using PagePace.App.ViewModels;
@@ -6,6 +7,7 @@ using PagePace.Core.Backup;
 using PagePace.Core.Books;
 using PagePace.Core.Data;
 using PagePace.Core.Tracking;
+using SkiaSharp.Views.Maui.Controls.Hosting;
 #if ANDROID
 using ZXing.Net.Maui.Controls;
 #endif
@@ -19,6 +21,8 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            .UseSkiaSharp()
+            .UseLiveCharts()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -52,6 +56,8 @@ public static class MauiProgram
 
         services.AddTransient<HomeViewModel>().AddTransient<HomePage>();
         services.AddTransient<LibraryViewModel>().AddTransient<LibraryPage>();
+        services.AddTransient<UpNextViewModel>().AddTransient<UpNextPage>();
+        services.AddTransient<StatsViewModel>().AddTransient<StatsPage>();
         services.AddTransient<BookViewModel>().AddTransient<BookPage>();
         services.AddTransient<EditBookViewModel>().AddTransient<EditBookPage>();
         services.AddTransient<FindBookViewModel>().AddTransient<FindBookPage>();

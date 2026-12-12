@@ -23,6 +23,8 @@
                     <VerticalStackLayout>
                         <Label Style="{StaticResource Muted}" Text="Pages today" />
                         <Label AutomationId="TodayPages" Style="{StaticResource BigNumber}" Text="{Binding TodayPages}" />
+                        <Label AutomationId="DailyGoal" IsVisible="{Binding HasDailyGoal}" Style="{StaticResource Muted}" Text="{Binding DailyGoalText}" />
+                        <ProgressBar IsVisible="{Binding HasDailyGoal}" Margin="0,4" Progress="{Binding DailyGoalFraction}" />
                         <Label AutomationId="TodayWords" Style="{StaticResource Muted}" Text="{Binding TodayWords}" />
                     </VerticalStackLayout>
                 </Border>
@@ -34,6 +36,19 @@
                     </VerticalStackLayout>
                 </Border>
             </Grid>
+
+            <Border IsVisible="{Binding HasStreakOrGoal}" Padding="16,12" Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+                    <VerticalStackLayout>
+                        <Label AutomationId="Streak" Style="{StaticResource Emphasis}" Text="{Binding StreakText}" />
+                        <Label AutomationId="StreakHint" Style="{StaticResource Muted}" Text="{Binding StreakHint}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1" IsVisible="{Binding HasYearGoal}">
+                        <Label AutomationId="YearGoal" Style="{StaticResource Emphasis}" Text="{Binding YearText}" />
+                        <Label AutomationId="YearGoalHint" Style="{StaticResource Muted}" Text="{Binding YearHint}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
 
             <VerticalStackLayout IsVisible="{Binding IsEmpty}" Padding="0,32" Spacing="12">
                 <Label HorizontalTextAlignment="Center" Style="{StaticResource SectionTitle}" Text="Nothing on the go" />
@@ -58,6 +73,7 @@
                                         <Label Style="{StaticResource Muted}" Text="{Binding Position}" />
                                         <Label Style="{StaticResource Emphasis}" Text="{Binding Headline}" />
                                         <Label IsVisible="{Binding HasDetail}" Style="{StaticResource Muted}" Text="{Binding Detail}" />
+                                        <Label AutomationId="FinishBy" IsVisible="{Binding HasFinishBy}" Style="{StaticResource Body}" Text="{Binding FinishBy}" />
                                     </VerticalStackLayout>
                                     <ImageButton Grid.Column="2" AutomationId="OpenBook" Command="{Binding OpenCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="{Binding Title, StringFormat='Open {0}'}" Source="open.png" VerticalOptions="Center" WidthRequest="44" />
                                 </Grid>

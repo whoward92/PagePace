@@ -56,6 +56,7 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
         {
             c.Insert(book);
             readThrough.BookId = book.Id;
+            readThrough.QueueOrder = NextQueueOrder(c);
             c.Insert(readThrough);
         }).ConfigureAwait(false);
         return book.Id;

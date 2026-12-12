@@ -47,6 +47,28 @@ public sealed partial class BookViewModel(
     public partial string Detail { get; set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string FinishBy { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasFinishBy { get; set; }
+
+    /// <summary>A finish-by date can be set, changed or removed.</summary>
+    [ObservableProperty]
+    public partial bool CanPlanFinish { get; set; }
+
+    [ObservableProperty]
+    public partial string PlanFinishText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsPickingFinishBy { get; set; }
+
+    [ObservableProperty]
+    public partial DateTime FinishByDate { get; set; } = DateTime.Today;
+
+    [ObservableProperty]
+    public partial DateTime Today { get; set; } = DateTime.Today;
+
+    [ObservableProperty]
     public partial string WordsText { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -147,6 +169,7 @@ public sealed partial class BookViewModel(
         };
         Headline = prediction is null ? string.Empty : PredictionText.Headline(prediction, library.Today);
         Detail = prediction is null ? string.Empty : PredictionText.Detail(prediction, library.Today);
+        ShowFinishBy(view.Current, library.Today);
         WordsText = IsStarted
             ? $"{PredictionText.Count(timeline.PagesRead, "page")} logged · {Display.Words(view.Current.WordsRead)}"
             : PredictionText.Count(view.Book.TotalPages, "page");
@@ -154,6 +177,41 @@ public sealed partial class BookViewModel(
             new[] { Display.Stars(readThrough.Rating), readThrough.Review }.Where(s => !string.IsNullOrEmpty(s)));
         EarlierReads = string.Join(Environment.NewLine, view.ReadThroughs.Skip(1).Select(EarlierRead));
         Sessions = timeline.Entries.Reverse().Select(e => new SessionRow(e, mode, EditSessionAsync, DeleteSessionAsync)).ToList();
+    }
+
+    private void ShowFinishBy(ReadThroughView read, DateOnly today)
+    {
+        Today = today.ToDateTime(TimeOnly.MinValue);
+        FinishBy = read.FinishBy is { } plan ? PredictionText.FinishBy(plan, today) : string.Empty;
+        HasFinishBy = read.FinishBy is not null;
+        IsPickingFinishBy = false;
+        CanPlanFinish = IsReading && read.Timeline.RemainingPages > 0;
+        PlanFinishText = HasFinishBy ? "Change finish-by date" : "Set a finish-by date";
+
+        // Start from the date already set, else the predicted one, else a fortnight away.
+        var suggested = read.FinishBy?.Date ?? (read.Prediction?.Kind == PredictionKind.Estimate ? read.Prediction.Likely : null);
+        FinishByDate = suggested is { } day && day >= today ? day.ToDateTime(TimeOnly.MinValue) : Today.AddDays(14);
+    }
+
+    [RelayCommand]
+    private void PickFinishBy()
+    {
+        IsPickingFinishBy = true;
+        CanPlanFinish = false;
+    }
+
+    [RelayCommand]
+    private Task SaveFinishByAsync() =>
+        ChangeAsync(id => tracker.SetFinishByAsync(id, DateOnly.FromDateTime(FinishByDate)));
+
+    [RelayCommand]
+    private Task RemoveFinishByAsync() => ChangeAsync(id => tracker.SetFinishByAsync(id, null));
+
+    [RelayCommand]
+    private void CancelFinishBy()
+    {
+        IsPickingFinishBy = false;
+        CanPlanFinish = true;
     }
 
     public void Tick()

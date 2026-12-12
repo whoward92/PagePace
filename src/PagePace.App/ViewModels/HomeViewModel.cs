@@ -6,6 +6,7 @@ using PagePace.App.Services;
 using PagePace.Core.Data;
 using PagePace.Core.Models;
 using PagePace.Core.Predictions;
+using PagePace.Core.Statistics;
 using PagePace.Core.Tracking;
 
 namespace PagePace.App.ViewModels;
@@ -21,6 +22,33 @@ public sealed partial class HomeViewModel(
 
     [ObservableProperty]
     public partial string TodayWords { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasDailyGoal { get; set; }
+
+    [ObservableProperty]
+    public partial string DailyGoalText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial double DailyGoalFraction { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasStreakOrGoal { get; set; }
+
+    [ObservableProperty]
+    public partial string StreakText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string StreakHint { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasYearGoal { get; set; }
+
+    [ObservableProperty]
+    public partial string YearText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string YearHint { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string WeekPages { get; set; } = "0";
@@ -48,6 +76,7 @@ public sealed partial class HomeViewModel(
         TodayWords = Display.Words(today.Words);
         WeekPages = $"{week.Pages:N0}";
         WeekWords = Display.Words(week.Words);
+        ShowGoals(library, today.Pages);
 
         var timed = library.TimedBook;
         Books.Clear();
@@ -69,6 +98,31 @@ public sealed partial class HomeViewModel(
 
         IsEmpty = Books.Count == 0;
         Tick();
+    }
+
+    private void ShowGoals(Library library, double pagesToday)
+    {
+        var dailyGoal = library.Settings.DailyPageGoal;
+        HasDailyGoal = dailyGoal > 0;
+        if (HasDailyGoal)
+        {
+            DailyGoalText = pagesToday >= dailyGoal ? $"Goal of {dailyGoal:N0} reached" : $"of your goal of {dailyGoal:N0}";
+            DailyGoalFraction = Math.Clamp(pagesToday / dailyGoal, 0, 1);
+        }
+
+        var stats = new ReadingStats(library);
+        var streak = stats.Streak();
+        StreakText = GoalText.Streak(streak);
+        StreakHint = GoalText.StreakHint(streak);
+
+        var yearGoal = stats.YearGoal();
+        HasYearGoal = yearGoal is not null;
+        HasStreakOrGoal = HasYearGoal || streak.Longest > 0;
+        if (yearGoal is not null)
+        {
+            YearText = $"{yearGoal.Finished:N0} of {PredictionText.Count(yearGoal.Goal, "book")}";
+            YearHint = $"This year · {GoalText.YearHint(yearGoal)}";
+        }
     }
 
     public void Tick()
@@ -123,6 +177,10 @@ public sealed partial class CurrentBookRow(
     public string Detail => PredictionText.Detail(view.Current.Prediction!, today);
 
     public bool HasDetail => Detail.Length > 0;
+
+    public string FinishBy => view.Current.FinishBy is { } plan ? PredictionText.FinishBy(plan, today) : string.Empty;
+
+    public bool HasFinishBy => view.Current.FinishBy is not null;
 
     public bool IsStalled => view.Current.Prediction!.Kind == PredictionKind.Stalled;
 
