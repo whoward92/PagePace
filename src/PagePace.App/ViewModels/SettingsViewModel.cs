@@ -1,0 +1,79 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using PagePace.App.Services;
+using PagePace.Core;
+using PagePace.Core.Data;
+using PagePace.Core.Models;
+
+namespace PagePace.App.ViewModels;
+
+public sealed partial class SettingsViewModel(
+    PagePaceDatabase database, BackupFiles backups, IDialogs dialogs, ILogger<SettingsViewModel> logger)
+    : BaseViewModel(dialogs, logger), ILoadable
+{
+    private bool _isLoaded;
+
+    [ObservableProperty]
+    public partial string WordsPerPage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial int DayEndHour { get; set; }
+
+    public IReadOnlyList<string> DayEndHours { get; } =
+        ["Midnight", .. Enumerable.Range(1, 11).Select(hour => $"{hour}am")];
+
+    public string Version { get; } = $"PagePace {AppInfo.Current.VersionString}";
+
+    public Task LoadAsync() => RunAsync(async () =>
+    {
+        if (_isLoaded)
+            return;
+        _isLoaded = true;
+        await ReloadAsync();
+    });
+
+    private async Task ReloadAsync()
+    {
+        var settings = await database.GetSettingsAsync();
+        WordsPerPage = $"{settings.WordsPerPage}";
+        DayEndHour = settings.DayEndHour;
+    }
+
+    [RelayCommand]
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        if (!int.TryParse(WordsPerPage, NumberStyles.None, CultureInfo.CurrentCulture, out var words))
+            throw new TrackerException("Enter words per page as a whole number.");
+
+        await database.SaveSettingsAsync(new AppSettings { WordsPerPage = words, DayEndHour = DayEndHour });
+        await Routes.BackAsync();
+    });
+
+    [RelayCommand]
+    private Task BackUpAsync() => RunAsync(async () =>
+    {
+        if (await backups.ExportAsync() is { } path)
+            await Dialogs.AlertAsync("Backup saved", path);
+    });
+
+    [RelayCommand]
+    private Task RestoreAsync() => RunAsync(async () =>
+    {
+        if (await BackupFiles.PickAsync() is not { } file)
+            return;
+
+        if (!await Dialogs.ConfirmAsync(
+                "Replace everything?",
+                $"All books, history, covers and settings on this device will be replaced by {file.FileName}.",
+                "Replace"))
+        {
+            return;
+        }
+
+        await backups.RestoreAsync(file);
+        await ReloadAsync();
+        await Dialogs.AlertAsync("Restored", "Your books and history are back.");
+    });
+}

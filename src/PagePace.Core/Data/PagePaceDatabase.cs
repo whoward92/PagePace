@@ -1,0 +1,127 @@
+using PagePace.Core.Models;
+using SQLite;
+
+namespace PagePace.Core.Data;
+
+/// <summary>Owns the single connection. Opens and upgrades the database on first use.</summary>
+public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
+{
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private SQLiteAsyncConnection? _connection;
+
+    public async Task<SQLiteAsyncConnection> GetConnectionAsync()
+    {
+        if (_connection is { } open)
+            return open;
+
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return _connection ??= await OpenAsync(paths.DatabasePath).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Closes the connection, swaps files, and lets the next use reopen.</summary>
+    internal async Task WhileClosedAsync(Action action)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_connection is { } open)
+            {
+                _connection = null;
+                await open.CloseAsync().ConfigureAwait(false);
+            }
+
+            action();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<LibraryData> LoadAsync()
+    {
+        var db = await GetConnectionAsync().ConfigureAwait(false);
+        var data = new LibraryData([], [], []);
+
+        // One transaction, so a write in between cannot produce a half-updated picture.
+        await db.RunInTransactionAsync(c => data = new LibraryData(
+            c.Table<Book>().ToList(),
+            c.Table<ReadThrough>().ToList(),
+            c.Table<ReadingSession>().ToList())).ConfigureAwait(false);
+        return data;
+    }
+
+    public async Task<AppSettings> GetSettingsAsync()
+    {
+        var db = await GetConnectionAsync().ConfigureAwait(false);
+        var values = (await db.Table<Setting>().ToListAsync().ConfigureAwait(false))
+            .ToDictionary(s => s.Key, s => s.Value);
+
+        return new AppSettings
+        {
+            WordsPerPage = Read(nameof(AppSettings.WordsPerPage), AppSettings.DefaultWordsPerPage, 1, 5000),
+            DayEndHour = Read(nameof(AppSettings.DayEndHour), AppSettings.DefaultDayEndHour, 0, 11),
+        };
+
+        int Read(string key, int fallback, int min, int max) =>
+            values.TryGetValue(key, out var text) && int.TryParse(text, out var value) && value >= min && value <= max
+                ? value
+                : fallback;
+    }
+
+    public async Task SaveSettingsAsync(AppSettings settings)
+    {
+        if (settings.WordsPerPage is < 1 or > 5000)
+            throw new TrackerException("Words per page must be between 1 and 5000.");
+        if (settings.DayEndHour is < 0 or > 11)
+            throw new TrackerException("The day can end between midnight and 11am.");
+
+        var db = await GetConnectionAsync().ConfigureAwait(false);
+        await db.RunInTransactionAsync(c =>
+        {
+            c.InsertOrReplace(new Setting { Key = nameof(AppSettings.WordsPerPage), Value = $"{settings.WordsPerPage}" });
+            c.InsertOrReplace(new Setting { Key = nameof(AppSettings.DayEndHour), Value = $"{settings.DayEndHour}" });
+        }).ConfigureAwait(false);
+    }
+
+    private static async Task<SQLiteAsyncConnection> OpenAsync(string path)
+    {
+        SQLitePCL.Batteries_V2.Init();
+        var db = new SQLiteAsyncConnection(path,
+            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
+        try
+        {
+            await db.ExecuteAsync("PRAGMA foreign_keys = ON").ConfigureAwait(false);
+            await Task.Run(() =>
+            {
+                var connection = db.GetConnection();
+                using (connection.Lock())
+                    Migrations.Apply(connection);
+            }).ConfigureAwait(false);
+            return db;
+        }
+        catch
+        {
+            await db.CloseAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await WhileClosedAsync(static () => { }).ConfigureAwait(false);
+        _gate.Dispose();
+    }
+}
+
+public sealed record LibraryData(
+    IReadOnlyList<Book> Books,
+    IReadOnlyList<ReadThrough> ReadThroughs,
+    IReadOnlyList<ReadingSession> Sessions);

@@ -1,0 +1,34 @@
+using SQLite;
+
+namespace PagePace.Core.Models;
+
+public sealed class Book
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string Authors { get; set; } = string.Empty;
+
+    public string? Isbn { get; set; }
+
+    public int TotalPages { get; set; }
+
+    /// <summary>Where the reading matter ends, when an index or notes follow it. Page tracking only.</summary>
+    public int? LastReadingPage { get; set; }
+
+    public bool IsPageCountEstimated { get; set; }
+
+    public int? WordsPerPage { get; set; }
+
+    public int? TotalWords { get; set; }
+
+    /// <summary>File name inside the covers folder, never a full path.</summary>
+    public string? CoverFile { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+
+    [Ignore]
+    public int EndPage => LastReadingPage ?? TotalPages;
+}

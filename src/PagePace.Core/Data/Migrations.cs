@@ -1,0 +1,89 @@
+using SQLite;
+
+namespace PagePace.Core.Data;
+
+/// <summary>
+/// Numbered schema upgrades. The database's PRAGMA user_version is the number of steps applied.
+/// Only ever append: a step that has shipped must not change.
+/// </summary>
+public static class Migrations
+{
+    private static readonly string[][] Steps =
+    [
+        // 1: books, read-throughs, sessions, settings
+        [
+            """
+            CREATE TABLE Book (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                Title TEXT NOT NULL,
+                Authors TEXT NOT NULL,
+                Isbn TEXT NULL,
+                TotalPages INTEGER NOT NULL CHECK (TotalPages > 0),
+                LastReadingPage INTEGER NULL,
+                IsPageCountEstimated INTEGER NOT NULL,
+                WordsPerPage INTEGER NULL,
+                TotalWords INTEGER NULL,
+                CoverFile TEXT NULL,
+                CreatedUtc INTEGER NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE ReadThrough (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                BookId INTEGER NOT NULL REFERENCES Book (Id) ON DELETE CASCADE,
+                Status INTEGER NOT NULL,
+                TrackingMode INTEGER NOT NULL,
+                StartPosition REAL NOT NULL,
+                TrackedFromLocal INTEGER NOT NULL,
+                StartedOn INTEGER NULL,
+                FinishedOn INTEGER NULL,
+                Rating INTEGER NULL,
+                Review TEXT NULL,
+                CreatedUtc INTEGER NOT NULL
+            )
+            """,
+            "CREATE INDEX IX_ReadThrough_BookId ON ReadThrough (BookId)",
+            """
+            CREATE TABLE ReadingSession (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                ReadThroughId INTEGER NOT NULL REFERENCES ReadThrough (Id) ON DELETE CASCADE,
+                LoggedLocal INTEGER NOT NULL,
+                LoggedUtc INTEGER NOT NULL,
+                EndPosition REAL NOT NULL,
+                DurationSeconds INTEGER NULL,
+                Kind INTEGER NOT NULL
+            )
+            """,
+            "CREATE INDEX IX_ReadingSession_ReadThroughId ON ReadingSession (ReadThroughId)",
+            "CREATE TABLE Setting (Key TEXT PRIMARY KEY NOT NULL, Value TEXT NOT NULL)",
+        ],
+    ];
+
+    public static int LatestVersion => Steps.Length;
+
+    public static int GetVersion(SQLiteConnection connection) =>
+        connection.ExecuteScalar<int>("PRAGMA user_version");
+
+    public static void Apply(SQLiteConnection connection) => Apply(connection, LatestVersion);
+
+    /// <summary>Upgrades to <paramref name="targetVersion"/>. Tests use this to build older databases.</summary>
+    public static void Apply(SQLiteConnection connection, int targetVersion)
+    {
+        var version = GetVersion(connection);
+        if (version > LatestVersion)
+            throw new TrackerException("This data was saved by a newer version of PagePace. Update the app to open it.");
+
+        for (; version < targetVersion; version++)
+        {
+            var step = version;
+            connection.RunInTransaction(() =>
+            {
+                foreach (var sql in Steps[step])
+                    connection.Execute(sql);
+
+                // PRAGMA takes no parameters. The value is our own loop counter.
+                connection.Execute($"PRAGMA user_version = {step + 1}");
+            });
+        }
+    }
+}

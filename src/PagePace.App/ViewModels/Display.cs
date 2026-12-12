@@ -1,0 +1,41 @@
+using PagePace.Core.Models;
+using PagePace.Core.Predictions;
+using PagePace.Core.Tracking;
+
+namespace PagePace.App.ViewModels;
+
+/// <summary>Shared wording for lists and details.</summary>
+internal static class Display
+{
+    public static string Status(ReadingStatus status) => status switch
+    {
+        ReadingStatus.WantToRead => "Want to read",
+        ReadingStatus.Reading => "Reading",
+        ReadingStatus.Paused => "Paused",
+        ReadingStatus.Finished => "Finished",
+        ReadingStatus.Abandoned => "Abandoned",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
+    };
+
+    public static string Position(BookView book)
+    {
+        var timeline = book.Current.Timeline;
+        return book.Current.ReadThrough.TrackingMode == TrackingMode.Percent
+            ? $"{timeline.CurrentPosition:0.#}% of {book.Book.TotalPages:N0} pages"
+            : $"Page {timeline.CurrentPosition:N0} of {timeline.EndPosition:N0} · {timeline.Fraction:P0}";
+    }
+
+    /// <summary>Word counts are nearly always estimates, so they are marked as approximate.</summary>
+    public static string Words(double words)
+    {
+        var rounded = words >= 1000 ? Math.Round(words / 100, MidpointRounding.AwayFromZero) * 100 : Math.Round(words, MidpointRounding.AwayFromZero);
+        return $"≈ {PredictionText.Count(rounded, "word")}";
+    }
+
+    public static DateTime LastActive(BookView book) =>
+        book.Current.Timeline.Entries.Select(e => e.Session.LoggedLocal)
+            .Append(book.Current.ReadThrough.TrackedFromLocal).Max();
+
+    public static string Stars(int? rating) =>
+        rating is { } stars ? new string('★', stars) + new string('☆', 5 - stars) : string.Empty;
+}

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:LoadingPage
+    x:Class="PagePace.App.Views.BookPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:PagePace.App.Controls"
+    xmlns:views="clr-namespace:PagePace.App.Views"
+    xmlns:vm="clr-namespace:PagePace.App.ViewModels"
+    x:DataType="vm:BookViewModel"
+    Title="Book"
+    SafeAreaEdges="All">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <Style TargetType="Label" x:Key="OptionalText" BasedOn="{StaticResource Body}">
+                <Style.Triggers>
+                    <Trigger TargetType="Label" Property="Text" Value="">
+                        <Setter Property="IsVisible" Value="False" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding EditCommand}" IconImageSource="edit.png" Text="Edit" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout MaximumWidthRequest="720" Padding="16" Spacing="16">
+
+            <Grid ColumnDefinitions="96,*" ColumnSpacing="16">
+                <controls:CoverView BookTitle="{Binding Title}" CoverPath="{Binding CoverPath}" HeightRequest="144" VerticalOptions="Start" />
+                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                    <Label Style="{StaticResource BookTitle}" Text="{Binding Title}" />
+                    <Label Style="{StaticResource Muted}" Text="{Binding Authors}" />
+                    <Label Style="{StaticResource Body}" Text="{Binding StatusText}" />
+                    <Label Style="{StaticResource Muted}" Text="{Binding WordsText}" />
+                    <Label Style="{StaticResource OptionalText}" Text="{Binding Review}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Border IsVisible="{Binding IsStarted}" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <ProgressBar Progress="{Binding Fraction}" />
+                    <Label AutomationId="BookPosition" Style="{StaticResource Body}" Text="{Binding Position}" />
+                    <VerticalStackLayout IsVisible="{Binding IsReading}" Spacing="4">
+                        <Label AutomationId="Prediction" Style="{StaticResource Emphasis}" Text="{Binding Headline}" />
+                        <Label AutomationId="PredictionDetail" Style="{StaticResource Muted}" Text="{Binding Detail}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,8,0,0">
+                            <Entry AutomationId="BookNewPosition" Keyboard="Numeric" Placeholder="{Binding Placeholder}" ReturnCommand="{Binding UpdateCommand}" ReturnType="Done" Text="{Binding NewPosition}" />
+                            <Button Grid.Column="1" AutomationId="BookUpdatePosition" Command="{Binding UpdateCommand}" Text="Update" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <FlexLayout AlignItems="Center" Wrap="Wrap">
+                <Button Command="{Binding StartCommand}" IsVisible="{Binding CanStart}" Margin="0,0,8,8" Text="Start reading" />
+                <Button Command="{Binding FinishCommand}" IsVisible="{Binding CanFinish}" Margin="0,0,8,8" Text="Finish" />
+                <Button Command="{Binding ReadAgainCommand}" IsVisible="{Binding CanReadAgain}" Margin="0,0,8,8" Text="Read again" />
+                <Button Command="{Binding PauseCommand}" IsVisible="{Binding IsReading}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Pause" />
+                <Button Command="{Binding ResumeCommand}" IsVisible="{Binding CanResume}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="{Binding ResumeText}" />
+                <Button Command="{Binding AbandonCommand}" IsVisible="{Binding CanFinish}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Abandon" />
+            </FlexLayout>
+
+            <VerticalStackLayout IsVisible="{Binding IsStarted}" Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Style="{StaticResource SectionTitle}" Text="History" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Command="{Binding AddSessionCommand}" Style="{StaticResource QuietButton}" Text="Add past reading" />
+                </Grid>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}" Spacing="8">
+                    <BindableLayout.EmptyView>
+                        <Label Style="{StaticResource Muted}" Text="Nothing logged yet." />
+                    </BindableLayout.EmptyView>
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SessionRow">
+                            <Border Padding="14,8" Style="{StaticResource Card}">
+                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Style="{StaticResource Body}" Text="{Binding What}" />
+                                        <Label Style="{StaticResource Muted}" Text="{Binding When}" />
+                                    </VerticalStackLayout>
+                                    <ImageButton Grid.Column="1" Command="{Binding EditCommand}" HeightRequest="44" IsVisible="{Binding CanEdit}" Padding="11" SemanticProperties.Description="Edit entry" Source="edit.png" WidthRequest="44" />
+                                    <ImageButton Grid.Column="2" Command="{Binding DeleteCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="Delete entry" Source="remove.png" WidthRequest="44" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <Label Style="{StaticResource OptionalText}" Text="{Binding EarlierReads, StringFormat='Earlier reads&#10;{0}'}">
+                <Label.Triggers>
+                    <DataTrigger Binding="{Binding EarlierReads}" TargetType="Label" Value="">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+
+            <Button Command="{Binding DeleteCommand}" HorizontalOptions="Start" Style="{StaticResource DangerButton}" Text="Delete book" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:LoadingPage>
