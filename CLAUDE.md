@@ -5,6 +5,7 @@ Reading tracker for Android and Windows. .NET 10 MAUI and SQLite, with all data 
 ## Workflow
 
 - Never commit to `main`. Each change gets its own branch and a pull request into `main`.
+- GitHub runs the tests and an Android build on each pull request (`.github/workflows/ci.yml`). Both must pass before merging.
 - The owner merges. Delete the branch, locally and on GitHub, only after its PR is merged.
 
 ## Layout
@@ -31,7 +32,7 @@ Check Android changes in a Release build. Trimming can break things that work in
 - Change the schema by adding a step to `Data/Migrations.cs`. Never edit a released step. Test the upgrade from the version before.
 - Keep `AllowedDelay` set on reminders. The library's default silently drops any more than a minute late.
 - Open Library requests send the app name and version only, never an email address, at most one a second.
-- Stay on package versions that support .NET 10. Barcode scanning and reminder packages are Android only.
+- Stay on .NET 10, which `global.json` pins, and on package versions that support it. Barcode scanning and reminder packages are Android only.
 
 ## Configuration
 
