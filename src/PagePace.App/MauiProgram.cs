@@ -9,6 +9,7 @@ using PagePace.Core.Data;
 using PagePace.Core.Tracking;
 using SkiaSharp.Views.Maui.Controls.Hosting;
 #if ANDROID
+using Plugin.LocalNotification;
 using ZXing.Net.Maui.Controls;
 #endif
 
@@ -31,6 +32,7 @@ public static class MauiProgram
 
 #if ANDROID
         builder.UseBarcodeReader();
+        builder.UseLocalNotification(Reminders.AddChannel);
 #endif
 
 #if DEBUG
@@ -53,6 +55,7 @@ public static class MauiProgram
         services.AddSingleton<CoverDownloader>();
         services.AddSingleton<ProgressLogger>();
         services.AddSingleton<BackupFiles>();
+        services.AddSingleton<Reminders>();
 
         services.AddTransient<HomeViewModel>().AddTransient<HomePage>();
         services.AddTransient<LibraryViewModel>().AddTransient<LibraryPage>();
@@ -63,6 +66,8 @@ public static class MauiProgram
         services.AddTransient<FindBookViewModel>().AddTransient<FindBookPage>();
         services.AddTransient<TimerViewModel>().AddTransient<TimerPage>();
         services.AddTransient<SessionViewModel>().AddTransient<SessionPage>();
+        services.AddTransient<NoteViewModel>().AddTransient<NotePage>();
+        services.AddTransient<ImportViewModel>().AddTransient<ImportPage>();
         services.AddTransient<FinishViewModel>().AddTransient<FinishPage>();
         services.AddTransient<SettingsViewModel>().AddTransient<SettingsPage>();
 

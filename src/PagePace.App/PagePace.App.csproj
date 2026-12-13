@@ -16,8 +16,8 @@
     <ApplicationTitle>PagePace</ApplicationTitle>
     <!-- Cannot change once the app is published. -->
     <ApplicationId>com.willhoward.pagepace</ApplicationId>
-    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
-    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
 
     <WindowsPackageType>None</WindowsPackageType>
 
@@ -45,8 +45,9 @@
     <PackageReference Include="Microsoft.Maui.Controls" />
   </ItemGroup>
 
-  <!-- Barcode scanning. The library cannot use cameras on Windows, so it is left out there. -->
+  <!-- Barcode scanning and reminders are for phones only. -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Plugin.LocalNotification" />
     <PackageReference Include="ZXing.Net.Maui.Controls" />
   </ItemGroup>
 

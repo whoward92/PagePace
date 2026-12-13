@@ -93,7 +93,9 @@ public sealed class ReadingStats(Library library)
             .ToList();
     }
 
-    public int BooksFinished => FinishDays().Count();
+    /// <summary>Includes imported books that have no finish date, which no month or year can claim.</summary>
+    public int BooksFinished =>
+        library.Books.SelectMany(b => b.ReadThroughs).Count(r => r.ReadThrough.Status == ReadingStatus.Finished);
 
     public int BooksFinishedThisYear => FinishDays().Count(d => d.Year == library.Today.Year);
 

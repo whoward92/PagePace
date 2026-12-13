@@ -32,7 +32,32 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border IsVisible="{Binding CanRemind}" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout>
+                            <Label Style="{StaticResource SectionTitle}" Text="Daily reminder" />
+                            <Label Style="{StaticResource Muted}" Text="Skipped on days you've already read. Stops if you don't open PagePace for two weeks." />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" AutomationId="ReminderSwitch" IsToggled="{Binding IsReminderOn}" SemanticProperties.Description="Daily reminder" VerticalOptions="Center" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsReminderOn}" Spacing="6">
+                        <Label Style="{StaticResource Muted}" Text="Remind me at. Your phone may show it up to an hour late." />
+                        <TimePicker AutomationId="ReminderTime" Time="{Binding ReminderTime}" />
+                    </VerticalStackLayout>
+                    <Label AutomationId="ReminderBlocked" IsVisible="{Binding IsReminderBlocked}" Style="{StaticResource Body}" Text="Notifications for PagePace are turned off in your phone's settings, so reminders can't appear." />
+                </VerticalStackLayout>
+            </Border>
+
             <Button AutomationId="SaveSettings" Command="{Binding SaveCommand}" Text="Save" />
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource SectionTitle}" Text="Goodreads" />
+                    <Label Style="{StaticResource Muted}" Text="Bring in your shelves, ratings and reviews from a Goodreads export." />
+                    <Button AutomationId="OpenImport" Command="{Binding ImportCommand}" HorizontalOptions="Start" Style="{StaticResource QuietButton}" Text="Import from Goodreads" />
+                </VerticalStackLayout>
+            </Border>
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="10">

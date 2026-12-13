@@ -120,6 +120,21 @@ public sealed partial class BookViewModel(
     [ObservableProperty]
     public partial IReadOnlyList<SessionRow> Sessions { get; set; } = [];
 
+    [ObservableProperty]
+    public partial string TagsText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<NoteRow> Notes { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string SeriesTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasSeries { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<SeriesRow> SeriesBooks { get; set; } = [];
+
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (Routes.ReadId(query, Routes.BookId) is { } id)
@@ -170,12 +185,19 @@ public sealed partial class BookViewModel(
         Headline = prediction is null ? string.Empty : PredictionText.Headline(prediction, library.Today);
         Detail = prediction is null ? string.Empty : PredictionText.Detail(prediction, library.Today);
         ShowFinishBy(view.Current, library.Today);
-        WordsText = IsStarted
-            ? $"{PredictionText.Count(timeline.PagesRead, "page")} logged · {Display.Words(view.Current.WordsRead)}"
-            : PredictionText.Count(view.Book.TotalPages, "page");
+        WordsText = !IsStarted
+            ? PredictionText.Count(view.Book.TotalPages, "page")
+            : readThrough.IsImported && timeline.Entries.Count == 0
+                ? $"{PredictionText.Count(timeline.StartPages, "page")} · from Goodreads"
+                : $"{PredictionText.Count(timeline.PagesRead, "page")} logged · {Display.Words(view.Current.WordsRead)}";
         Review = string.Join(Environment.NewLine,
             new[] { Display.Stars(readThrough.Rating), readThrough.Review }.Where(s => !string.IsNullOrEmpty(s)));
         EarlierReads = string.Join(Environment.NewLine, view.ReadThroughs.Skip(1).Select(EarlierRead));
+        TagsText = string.Join(" · ", view.Tags);
+        Notes = view.Notes.Select(n => new NoteRow(n, EditNoteAsync, DeleteNoteAsync)).ToList();
+        SeriesTitle = view.Book.SeriesName ?? string.Empty;
+        SeriesBooks = library.Series(view.Book.SeriesName).Select(b => new SeriesRow(b, b == view)).ToList();
+        HasSeries = SeriesBooks.Count > 0;
         Sessions = timeline.Entries.Reverse().Select(e => new SessionRow(e, mode, EditSessionAsync, DeleteSessionAsync)).ToList();
     }
 
@@ -250,8 +272,8 @@ public sealed partial class BookViewModel(
         if (_view is not { } view)
             return;
 
-        await tracker.StartTimerAsync(view.Current.ReadThrough.Id);
-        await Routes.ToTimerAsync();
+        if (await progress.StartTimerAsync(view))
+            await Routes.ToTimerAsync();
     });
 
     [RelayCommand]
@@ -305,6 +327,20 @@ public sealed partial class BookViewModel(
         await Routes.BackAsync();
     });
 
+    [RelayCommand]
+    private Task AddNoteAsync() => Routes.ToNewNoteAsync(_bookId);
+
+    private Task EditNoteAsync(int noteId) => Routes.ToEditNoteAsync(_bookId, noteId);
+
+    private Task DeleteNoteAsync(int noteId) => RunAsync(async () =>
+    {
+        if (await Dialogs.ConfirmAsync("Delete this note?", "It can't be brought back.", "Delete"))
+        {
+            await tracker.DeleteNoteAsync(noteId);
+            await ReloadAsync();
+        }
+    });
+
     private Task EditSessionAsync(int sessionId) => Routes.ToEditSessionAsync(_bookId, sessionId);
 
     private Task DeleteSessionAsync(int sessionId) => RunAsync(async () =>
@@ -325,6 +361,35 @@ public sealed partial class BookViewModel(
             await ReloadAsync();
         }
     });
+}
+
+public sealed partial class NoteRow(Note note, Func<int, Task> edit, Func<int, Task> delete)
+{
+    public string Text => note.Kind == NoteKind.Quote ? $"“{note.Text}”" : note.Text;
+
+    public FontAttributes Style => note.Kind == NoteKind.Quote ? FontAttributes.Italic : FontAttributes.None;
+
+    public string Where => note.Position is { } position
+        ? PredictionText.Capitalise(Timeline.Describe(position, note.PositionUnit))
+        : $"{DateTime.SpecifyKind(note.CreatedUtc, DateTimeKind.Utc).ToLocalTime():d MMM yyyy}";
+
+    [RelayCommand]
+    private Task EditAsync() => edit(note.Id);
+
+    [RelayCommand]
+    private Task DeleteAsync() => delete(note.Id);
+}
+
+public sealed partial class SeriesRow(BookView view, bool isThisOne)
+{
+    public string Title => view.Book.SeriesNumber is { } number ? $"{number:0.##}. {view.Book.Title}" : view.Book.Title;
+
+    public string Summary => isThisOne ? "This book" : Display.Status(view.Status);
+
+    public bool CanOpen => !isThisOne;
+
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private Task OpenAsync() => Routes.ToBookAsync(view.Book.Id);
 }
 
 public sealed partial class SessionRow(

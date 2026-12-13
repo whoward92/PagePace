@@ -83,7 +83,7 @@ public sealed partial class HomeViewModel(
         foreach (var book in library.Books
                      .Where(b => b.Status == ReadingStatus.Reading)
                      .OrderByDescending(b => b == timed)
-                     .ThenByDescending(Display.LastActive))
+                     .ThenByDescending(b => b.LastActive))
         {
             Books.Add(new CurrentBookRow(
                 book,
@@ -133,8 +133,8 @@ public sealed partial class HomeViewModel(
 
     private Task StartTimerAsync(CurrentBookRow row) => RunAsync(async () =>
     {
-        await tracker.StartTimerAsync(row.View.Current.ReadThrough.Id);
-        await Routes.ToTimerAsync();
+        if (await progress.StartTimerAsync(row.View))
+            await Routes.ToTimerAsync();
     });
 
     private Task LogAsync(CurrentBookRow row) => RunAsync(async () =>

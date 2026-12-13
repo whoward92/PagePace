@@ -6,6 +6,10 @@ namespace PagePace.Core.Data;
 /// <summary>Owns the single connection. Opens and upgrades the database on first use.</summary>
 public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
 {
+    private const string ReminderMinutes = "ReminderMinutes";
+    private const int NoReminder = -1;
+    private const int MinutesInDay = 24 * 60;
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private SQLiteAsyncConnection? _connection;
 
@@ -48,14 +52,17 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
     public async Task<LibraryData> LoadAsync()
     {
         var db = await GetConnectionAsync().ConfigureAwait(false);
-        var data = new LibraryData([], [], [], null);
+        var data = new LibraryData([], [], [], null, [], [], []);
 
         // One transaction, so a write in between cannot produce a half-updated picture.
         await db.RunInTransactionAsync(c => data = new LibraryData(
             c.Table<Book>().ToList(),
             c.Table<ReadThrough>().ToList(),
             c.Table<ReadingSession>().ToList(),
-            c.Table<ActiveTimer>().FirstOrDefault())).ConfigureAwait(false);
+            c.Table<ActiveTimer>().FirstOrDefault(),
+            c.Table<Tag>().ToList(),
+            c.Table<BookTag>().ToList(),
+            c.Table<Note>().ToList())).ConfigureAwait(false);
         return data;
     }
 
@@ -71,6 +78,9 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
             DayEndHour = Read(nameof(AppSettings.DayEndHour), AppSettings.DefaultDayEndHour, 0, 11),
             DailyPageGoal = Read(nameof(AppSettings.DailyPageGoal), 0, 0, 5000),
             YearlyBookGoal = Read(nameof(AppSettings.YearlyBookGoal), 0, 0, 1000),
+            ReminderAt = Read(ReminderMinutes, NoReminder, NoReminder, MinutesInDay - 1) is var minutes and not NoReminder
+                ? TimeOnly.MinValue.AddMinutes(minutes)
+                : null,
         };
 
         int Read(string key, int fallback, int min, int max) =>
@@ -97,6 +107,7 @@ public sealed class PagePaceDatabase(AppPaths paths) : IAsyncDisposable
             Write(nameof(AppSettings.DayEndHour), settings.DayEndHour);
             Write(nameof(AppSettings.DailyPageGoal), settings.DailyPageGoal);
             Write(nameof(AppSettings.YearlyBookGoal), settings.YearlyBookGoal);
+            Write(ReminderMinutes, settings.ReminderAt is { } time ? time.Hour * 60 + time.Minute : NoReminder);
 
             void Write(string key, int value) => c.InsertOrReplace(new Setting { Key = key, Value = $"{value}" });
         }).ConfigureAwait(false);
@@ -136,4 +147,7 @@ public sealed record LibraryData(
     IReadOnlyList<Book> Books,
     IReadOnlyList<ReadThrough> ReadThroughs,
     IReadOnlyList<ReadingSession> Sessions,
-    ActiveTimer? Timer);
+    ActiveTimer? Timer,
+    IReadOnlyList<Tag> Tags,
+    IReadOnlyList<BookTag> BookTags,
+    IReadOnlyList<Note> Notes);

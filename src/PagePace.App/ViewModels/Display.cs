@@ -17,6 +17,10 @@ internal static class Display
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
     };
 
+    /// <summary>"Dune #1", or empty for a book in no series.</summary>
+    public static string Series(Book book) =>
+        book.SeriesNumber is { } number ? $"{book.SeriesName} #{number:0.##}" : book.SeriesName ?? string.Empty;
+
     public static string Position(BookView book)
     {
         var timeline = book.Current.Timeline;
@@ -37,10 +41,6 @@ internal static class Display
         var time = PredictionText.Duration(timer.Elapsed(nowUtc).TotalHours);
         return timer.IsPaused ? $"Timer paused at {time}" : $"Reading for {time}";
     }
-
-    public static DateTime LastActive(BookView book) =>
-        book.Current.Timeline.Entries.Select(e => e.Session.LoggedLocal)
-            .Append(book.Current.ReadThrough.TrackedFromLocal).Max();
 
     public static string Stars(int? rating) =>
         rating is { } stars ? new string('★', stars) + new string('☆', 5 - stars) : string.Empty;

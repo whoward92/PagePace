@@ -80,6 +80,35 @@ public static class Migrations
             // Books already waiting queue up in the order they were added.
             "UPDATE ReadThrough SET QueueOrder = Id",
         ],
+
+        // 4: series, tags, notes, imported books
+        [
+            "ALTER TABLE Book ADD COLUMN SeriesName TEXT NULL",
+            "ALTER TABLE Book ADD COLUMN SeriesNumber REAL NULL",
+            "ALTER TABLE ReadThrough ADD COLUMN IsImported INTEGER NOT NULL DEFAULT 0",
+            "CREATE TABLE Tag (Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, Name TEXT NOT NULL)",
+            """
+            CREATE TABLE BookTag (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                BookId INTEGER NOT NULL REFERENCES Book (Id) ON DELETE CASCADE,
+                TagId INTEGER NOT NULL REFERENCES Tag (Id) ON DELETE CASCADE,
+                UNIQUE (BookId, TagId)
+            )
+            """,
+            "CREATE INDEX IX_BookTag_TagId ON BookTag (TagId)",
+            """
+            CREATE TABLE Note (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                BookId INTEGER NOT NULL REFERENCES Book (Id) ON DELETE CASCADE,
+                Kind INTEGER NOT NULL,
+                Position REAL NULL,
+                PositionUnit INTEGER NOT NULL,
+                Text TEXT NOT NULL,
+                CreatedUtc INTEGER NOT NULL
+            )
+            """,
+            "CREATE INDEX IX_Note_BookId ON Note (BookId)",
+        ],
     ];
 
     public static int LatestVersion => Steps.Length;

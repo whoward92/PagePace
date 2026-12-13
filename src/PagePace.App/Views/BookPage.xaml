@@ -36,6 +36,7 @@
                     <Label Style="{StaticResource Muted}" Text="{Binding Authors}" />
                     <Label Style="{StaticResource Body}" Text="{Binding StatusText}" />
                     <Label Style="{StaticResource Muted}" Text="{Binding WordsText}" />
+                    <Label AutomationId="BookTagList" Style="{StaticResource OptionalText}" Text="{Binding TagsText}" />
                     <Label Style="{StaticResource OptionalText}" Text="{Binding Review}" />
                 </VerticalStackLayout>
             </Grid>
@@ -79,6 +80,54 @@
                 <Button Command="{Binding ResumeCommand}" IsVisible="{Binding CanResume}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="{Binding ResumeText}" />
                 <Button Command="{Binding AbandonCommand}" IsVisible="{Binding CanFinish}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="Abandon" />
             </FlexLayout>
+
+            <VerticalStackLayout Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Style="{StaticResource SectionTitle}" Text="Notes and quotes" VerticalOptions="Center" />
+                    <Button Grid.Column="1" AutomationId="AddNote" Command="{Binding AddNoteCommand}" Style="{StaticResource QuietButton}" Text="Add note" />
+                </Grid>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Notes}" Spacing="8">
+                    <BindableLayout.EmptyView>
+                        <Label Style="{StaticResource Muted}" Text="None yet." />
+                    </BindableLayout.EmptyView>
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NoteRow">
+                            <Border Padding="14,8" Style="{StaticResource Card}">
+                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Label FontAttributes="{Binding Style}" Style="{StaticResource Body}" Text="{Binding Text}" />
+                                        <Label Style="{StaticResource Muted}" Text="{Binding Where}" />
+                                    </VerticalStackLayout>
+                                    <ImageButton Grid.Column="1" Command="{Binding EditCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="Edit note" Source="edit.png" VerticalOptions="Start" WidthRequest="44" />
+                                    <ImageButton Grid.Column="2" Command="{Binding DeleteCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="Delete note" Source="remove.png" VerticalOptions="Start" WidthRequest="44" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding HasSeries}" Spacing="10">
+                <Label AutomationId="SeriesTitle" Style="{StaticResource SectionTitle}" Text="{Binding SeriesTitle}" />
+                <Border Padding="14,8" Style="{StaticResource Card}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding SeriesBooks}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SeriesRow">
+                                <Grid ColumnDefinitions="*,44" MinimumHeightRequest="48">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                                    </Grid.GestureRecognizers>
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Style="{StaticResource Body}" Text="{Binding Title}" />
+                                        <Label Style="{StaticResource Muted}" Text="{Binding Summary}" />
+                                    </VerticalStackLayout>
+                                    <ImageButton Grid.Column="1" Command="{Binding OpenCommand}" HeightRequest="44" IsVisible="{Binding CanOpen}" Padding="11" SemanticProperties.Description="{Binding Title, StringFormat='Open {0}'}" Source="open.png" VerticalOptions="Center" WidthRequest="44" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
 
             <VerticalStackLayout IsVisible="{Binding IsStarted}" Spacing="10">
                 <Grid ColumnDefinitions="*,Auto">

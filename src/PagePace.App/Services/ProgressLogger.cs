@@ -17,7 +17,24 @@ public sealed class ProgressLogger(TrackerService tracker, IDialogs dialogs)
         var position = ParsePosition(input, mode);
         var current = book.Current.Timeline.CurrentPosition;
 
-        if (position >= current)
+        // The other app did not say how far along this book was, so nobody has yet.
+        if (book.Current.IsPlaceUnknown && position > 0)
+        {
+            const string before = "I was already there";
+            const string since = "I've read that since";
+            switch (await dialogs.ChooseAsync("Did you read these pages before adding the book here?", before, since))
+            {
+                case before:
+                    await tracker.CorrectLastAsync(readThrough.Id, position);
+                    break;
+                case since:
+                    await tracker.LogProgressAsync(readThrough.Id, position);
+                    break;
+                default:
+                    return false;
+            }
+        }
+        else if (position >= current)
         {
             await tracker.LogProgressAsync(readThrough.Id, position);
         }
@@ -44,6 +61,22 @@ public sealed class ProgressLogger(TrackerService tracker, IDialogs dialogs)
         if (await IsFinishedAsync(book, position))
             await Routes.ToFinishAsync(book.Book.Id);
 
+        return true;
+    }
+
+    /// <summary>Starts timing. Returns false if the reader would rather say where they are first.</summary>
+    public async Task<bool> StartTimerAsync(BookView book)
+    {
+        if (book.Current.IsPlaceUnknown && !await dialogs.ConfirmAsync(
+                "Are you at the beginning?",
+                $"PagePace doesn't know how far you are in {book.Book.Title}. If you've started it, enter the page you're on first.",
+                "Yes, start timing",
+                "Not yet"))
+        {
+            return false;
+        }
+
+        await tracker.StartTimerAsync(book.Current.ReadThrough.Id);
         return true;
     }
 

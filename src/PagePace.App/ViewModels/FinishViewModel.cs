@@ -50,7 +50,9 @@ public sealed partial class FinishViewModel(TrackerService tracker, IDialogs dia
         var remaining = view.Current.Timeline.RemainingPages;
         _readThroughId = view.Current.ReadThrough.Id;
         BookTitle = view.Book.Title;
-        RemainingText = remaining > 0
+        RemainingText = view.Current.IsPlaceUnknown
+            ? "Its pages will count in your all-time total, but not as reading done on this day."
+            : remaining > 0
             ? $"The last {PredictionText.Count(remaining, "page")} will be logged on this day."
             : string.Empty;
         Today = library.Today.ToDateTime(TimeOnly.MinValue);

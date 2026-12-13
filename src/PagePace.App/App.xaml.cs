@@ -1,9 +1,24 @@
+using PagePace.App.Services;
+
 namespace PagePace.App;
 
 public partial class App : Application
 {
-    public App() => InitializeComponent();
+    private readonly Reminders _reminders;
 
-    protected override Window CreateWindow(IActivationState? activationState) =>
-        new(new AppShell()) { Title = "PagePace", Width = 480, Height = 860 };
+    public App(Reminders reminders)
+    {
+        InitializeComponent();
+        _reminders = reminders;
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        var window = new Window(new AppShell()) { Title = "PagePace", Width = 480, Height = 860 };
+
+        // Reminders are only set two weeks ahead, so each visit carries them further on.
+        window.Created += (_, _) => _ = _reminders.RefreshAsync();
+        window.Resumed += (_, _) => _ = _reminders.RefreshAsync();
+        return window;
+    }
 }

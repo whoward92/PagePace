@@ -30,6 +30,11 @@ public sealed class Book
     /// <summary>Which work this is on openlibrary.org, shared by all its editions.</summary>
     public string? OpenLibraryKey { get; set; }
 
+    public string? SeriesName { get; set; }
+
+    /// <summary>Place in the series. Can fall between two books, as 1.5 often does.</summary>
+    public double? SeriesNumber { get; set; }
+
     public DateTime CreatedUtc { get; set; }
 
     [Ignore]

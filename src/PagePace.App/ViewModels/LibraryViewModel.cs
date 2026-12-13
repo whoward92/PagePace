@@ -14,6 +14,7 @@ public sealed partial class LibraryViewModel(
     : BaseViewModel(dialogs, logger), ILoadable
 {
     private const string AllBooks = "All books";
+    private const string AllTags = "All tags";
 
     private static readonly ReadingStatus[] StatusOrder =
     [
@@ -28,6 +29,15 @@ public sealed partial class LibraryViewModel(
     public partial string SelectedFilter { get; set; } = AllBooks;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTags))]
+    public partial IReadOnlyList<string> TagFilters { get; set; } = [AllTags];
+
+    [ObservableProperty]
+    public partial string SelectedTag { get; set; } = AllTags;
+
+    public bool HasTags => TagFilters.Count > 1;
+
+    [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -38,9 +48,22 @@ public sealed partial class LibraryViewModel(
 
     public Task LoadAsync() => RunAsync(async () =>
     {
-        _books = (await tracker.GetLibraryAsync()).Books;
+        var library = await tracker.GetLibraryAsync();
+        _books = library.Books;
+
+        // A new list makes the picker forget its choice, so only replace it when it differs.
+        string[] tags = [AllTags, .. library.Tags];
+        if (!tags.SequenceEqual(TagFilters))
+        {
+            var selected = SelectedTag;
+            TagFilters = tags;
+            SelectedTag = tags.Contains(selected) ? selected : AllTags;
+        }
+
         ApplyFilter();
     });
+
+    partial void OnSelectedTagChanged(string value) => ApplyFilter();
 
     partial void OnSelectedFilterChanged(string value) => ApplyFilter();
 
@@ -54,9 +77,11 @@ public sealed partial class LibraryViewModel(
         var search = SearchText?.Trim() ?? string.Empty;
         Rows = _books
             .Where(b => SelectedFilter is null or AllBooks || Display.Status(b.Status) == SelectedFilter)
-            .Where(b => search.Length == 0 || Contains(b.Book.Title, search) || Contains(b.Book.Authors, search) || b.Book.Isbn == search)
+            .Where(b => search.Length == 0 || Contains(b.Book.Title, search) || Contains(b.Book.Authors, search) || b.Book.Isbn == search ||
+                Contains(b.Book.SeriesName ?? string.Empty, search) || b.Tags.Any(t => Contains(t, search)))
+            .Where(b => SelectedTag is null or AllTags || b.Tags.Contains(SelectedTag))
             .OrderBy(b => Array.IndexOf(StatusOrder, b.Status))
-            .ThenByDescending(Display.LastActive)
+            .ThenByDescending(b => b.LastActive)
             .Select(b => new LibraryRow(b, paths.CoverPath(b.Book.CoverFile)))
             .ToList();
         EmptyText = _books.Count == 0 ? "No books yet. Add your first one." : "No books match.";
@@ -73,6 +98,10 @@ public sealed partial class LibraryRow(BookView view, string? coverPath)
     public string Title => view.Book.Title;
 
     public string Authors => view.Book.Authors;
+
+    public string Series => Display.Series(view.Book);
+
+    public bool IsInSeries => Series.Length > 0;
 
     public string? CoverPath => coverPath;
 

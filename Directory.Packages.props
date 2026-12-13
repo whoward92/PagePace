@@ -8,6 +8,7 @@
     <PackageVersion Include="LiveChartsCore.SkiaSharpView.Maui" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <PackageVersion Include="Plugin.LocalNotification" Version="14.2.0" />
     <PackageVersion Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
     <!-- Keep these two on the same SQLitePCLRaw line so one native SQLite ends up in the APK. -->
     <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />

@@ -73,6 +73,34 @@
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="6">
+                    <Label Style="{StaticResource SectionTitle}" Text="Tags and series" />
+                    <Label Style="{StaticResource Muted}" Text="Tags, with commas between them" />
+                    <Entry AutomationId="BookTags" Placeholder="fantasy, book club" Text="{Binding TagsText}" />
+                    <FlexLayout BindableLayout.ItemsSource="{Binding TagSuggestions}" Wrap="Wrap">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:Suggestion">
+                                <Button Command="{Binding UseCommand}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="{Binding Text}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <Grid ColumnDefinitions="*,88" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="6">
+                        <Label Style="{StaticResource Muted}" Text="Series" />
+                        <Label Grid.Column="1" Style="{StaticResource Muted}" Text="Number" />
+                        <Entry Grid.Row="1" AutomationId="BookSeries" Text="{Binding SeriesName}" />
+                        <Entry Grid.Row="1" Grid.Column="1" AutomationId="BookSeriesNumber" Keyboard="Numeric" Text="{Binding SeriesNumber}" />
+                    </Grid>
+                    <FlexLayout BindableLayout.ItemsSource="{Binding SeriesSuggestions}" Wrap="Wrap">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:Suggestion">
+                                <Button Command="{Binding UseCommand}" Margin="0,0,8,8" Style="{StaticResource QuietButton}" Text="{Binding Text}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
                     <Label Style="{StaticResource SectionTitle}" Text="Optional details" />
                     <Label Style="{StaticResource Muted}" Text="ISBN" />
                     <Entry Text="{Binding Isbn}" />

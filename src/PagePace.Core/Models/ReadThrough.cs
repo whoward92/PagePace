@@ -39,5 +39,15 @@ public sealed class ReadThrough
     /// <summary>Reading day the reader wants to finish by.</summary>
     public DateTime? FinishBy { get; set; }
 
+    /// <summary>Came from another app's export, so nothing is known about which days it was read on.</summary>
+    public bool IsImported { get; set; }
+
     public DateTime CreatedUtc { get; set; }
+
+    /// <summary>
+    /// Brought in part way through, from an app that does not say how far. Until the reader says,
+    /// pages before the first entry must not pass for reading done that day.
+    /// </summary>
+    public bool IsPlaceUnknown(int entries) =>
+        IsImported && entries == 0 && StartPosition == 0 && Status is ReadingStatus.Reading or ReadingStatus.Paused;
 }

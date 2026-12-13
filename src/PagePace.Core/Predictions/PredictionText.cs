@@ -91,5 +91,5 @@ public static class PredictionText
         _ => day.ToString(day.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture),
     };
 
-    private static string Capitalise(string text) => char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+    public static string Capitalise(string text) => char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
 }

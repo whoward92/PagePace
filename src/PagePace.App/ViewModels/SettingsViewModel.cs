@@ -10,9 +10,11 @@ using PagePace.Core.Models;
 namespace PagePace.App.ViewModels;
 
 public sealed partial class SettingsViewModel(
-    PagePaceDatabase database, BackupFiles backups, IDialogs dialogs, ILogger<SettingsViewModel> logger)
+    PagePaceDatabase database, BackupFiles backups, Reminders reminders, IDialogs dialogs, ILogger<SettingsViewModel> logger)
     : BaseViewModel(dialogs, logger), ILoadable
 {
+    private static readonly TimeSpan UsualReminderTime = TimeSpan.FromHours(20);
+
     private bool _isLoaded;
 
     [ObservableProperty]
@@ -26,6 +28,18 @@ public sealed partial class SettingsViewModel(
 
     [ObservableProperty]
     public partial int DayEndHour { get; set; }
+
+    public bool CanRemind { get; } = Reminders.IsSupported;
+
+    [ObservableProperty]
+    public partial bool IsReminderOn { get; set; }
+
+    [ObservableProperty]
+    public partial TimeSpan ReminderTime { get; set; } = UsualReminderTime;
+
+    /// <summary>The reminder is on, but Android is not letting it through.</summary>
+    [ObservableProperty]
+    public partial bool IsReminderBlocked { get; set; }
 
     public IReadOnlyList<string> DayEndHours { get; } =
         ["Midnight", .. Enumerable.Range(1, 11).Select(hour => $"{hour}am")];
@@ -47,6 +61,9 @@ public sealed partial class SettingsViewModel(
         DayEndHour = settings.DayEndHour;
         DailyPageGoal = ShowGoal(settings.DailyPageGoal);
         YearlyBookGoal = ShowGoal(settings.YearlyBookGoal);
+        IsReminderOn = settings.ReminderAt is not null;
+        ReminderTime = settings.ReminderAt?.ToTimeSpan() ?? UsualReminderTime;
+        IsReminderBlocked = CanRemind && IsReminderOn && !await reminders.AreAllowedAsync();
     }
 
     [RelayCommand]
@@ -55,13 +72,21 @@ public sealed partial class SettingsViewModel(
         if (!int.TryParse(WordsPerPage, NumberStyles.None, CultureInfo.CurrentCulture, out var words))
             throw new TrackerException("Enter words per page as a whole number.");
 
+        if (CanRemind && IsReminderOn && !await reminders.AskAsync())
+        {
+            throw new TrackerException(
+                "Reminders need permission to send notifications. Allow them for PagePace in your phone's settings, or turn the reminder off.");
+        }
+
         await database.SaveSettingsAsync(new AppSettings
         {
             WordsPerPage = words,
             DayEndHour = DayEndHour,
             DailyPageGoal = ReadGoal(DailyPageGoal, "daily pages"),
             YearlyBookGoal = ReadGoal(YearlyBookGoal, "books a year"),
+            ReminderAt = IsReminderOn ? TimeOnly.FromTimeSpan(ReminderTime) : null,
         });
+        await reminders.RefreshAsync();
         await Routes.BackAsync();
     });
 
@@ -72,6 +97,9 @@ public sealed partial class SettingsViewModel(
         string.IsNullOrWhiteSpace(text) ? 0
         : int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var goal) ? goal
         : throw new TrackerException($"Enter your goal for {name} as a whole number, or leave it empty.");
+
+    [RelayCommand]
+    private static Task ImportAsync() => Routes.ToImportAsync();
 
     [RelayCommand]
     private Task BackUpAsync() => RunAsync(async () =>
@@ -95,6 +123,11 @@ public sealed partial class SettingsViewModel(
         }
 
         await backups.RestoreAsync(file);
+
+        // The backup may come from another phone, where reminders were allowed.
+        if (CanRemind && (await database.GetSettingsAsync()).ReminderAt is not null)
+            await reminders.AskAsync();
+        await reminders.RefreshAsync();
         await ReloadAsync();
         await Dialogs.AlertAsync("Restored", "Your books and history are back.");
     });

@@ -21,6 +21,7 @@ public sealed partial class EditBookViewModel(
     : BaseViewModel(dialogs, logger), ILoadable, IQueryAttributable
 {
     private const int PlaceholderPages = 300;
+    private const int MostSuggestions = 8;
 
     /// <summary>Saving waits this long for a cover still downloading, then goes ahead without it.</summary>
     private static readonly TimeSpan LongestCoverWait = TimeSpan.FromSeconds(5);
@@ -36,6 +37,8 @@ public sealed partial class EditBookViewModel(
     private Task _coverDownload = Task.CompletedTask;
     private bool _isLoaded;
     private bool _isSaved;
+    private IReadOnlyList<string> _knownTags = [];
+    private IReadOnlyList<string> _knownSeries = [];
 
     [ObservableProperty]
     public partial string PageTitle { get; set; } = "Add a book";
@@ -67,6 +70,22 @@ public sealed partial class EditBookViewModel(
 
     [ObservableProperty]
     public partial string TotalWords { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SeriesName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SeriesNumber { get; set; } = string.Empty;
+
+    /// <summary>Series already in the library that fit what is typed, so one is not spelled two ways.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Suggestion> SeriesSuggestions { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string TagsText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<Suggestion> TagSuggestions { get; set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPageMode), nameof(StartLabel))]
@@ -117,13 +136,18 @@ public sealed partial class EditBookViewModel(
             return;
         _isLoaded = true;
 
+        var library = await tracker.GetLibraryAsync();
+        _knownTags = library.Books.SelectMany(b => b.Tags).CountBy(t => t).OrderByDescending(t => t.Value).Select(t => t.Key).ToList();
+        _knownSeries = library.SeriesNames;
+        SuggestTags();
+
         if (_bookId is not { } id)
         {
             FillFromCatalogue();
             return;
         }
 
-        var view = (await tracker.GetLibraryAsync()).Find(id) ?? throw new TrackerException("That book no longer exists.");
+        var view = library.Find(id) ?? throw new TrackerException("That book no longer exists.");
         var book = _original = view.Book;
         PageTitle = "Edit book";
         IsNew = false;
@@ -136,8 +160,39 @@ public sealed partial class EditBookViewModel(
         WordsPerPage = $"{book.WordsPerPage}";
         TotalWords = $"{book.TotalWords}";
         CoverFile = book.CoverFile;
+        SeriesName = book.SeriesName ?? string.Empty;
+        SeriesNumber = $"{book.SeriesNumber:0.##}";
+        TagsText = string.Join(", ", view.Tags);
         TracksPercent = view.Current.ReadThrough.TrackingMode == TrackingMode.Percent;
     });
+
+    partial void OnTagsTextChanged(string value) => SuggestTags();
+
+    partial void OnSeriesNameChanged(string value)
+    {
+        var typed = value?.Trim() ?? string.Empty;
+        SeriesSuggestions = typed.Length == 0 || _knownSeries.Contains(typed)
+            ? []
+            : _knownSeries.Where(s => s.Contains(typed, StringComparison.CurrentCultureIgnoreCase)).Take(MostSuggestions)
+                .Select(s => new Suggestion(s, () => SeriesName = s)).ToList();
+    }
+
+    /// <summary>Offers tags already in use: the most used ones, or those fitting the word being typed.</summary>
+    private void SuggestTags()
+    {
+        var parts = (TagsText ?? string.Empty).Split(',');
+        var typing = parts[^1].Trim();
+
+        // A finished word is a tag rather than the start of one.
+        var isWhole = _knownTags.Contains(typing, StringComparer.OrdinalIgnoreCase);
+        var chosen = TrackerService.ParseTags(string.Join(',', isWhole ? parts : parts[..^1]));
+        TagSuggestions = _knownTags
+            .Except(chosen, StringComparer.OrdinalIgnoreCase)
+            .Where(t => isWhole || t.Contains(typing, StringComparison.CurrentCultureIgnoreCase))
+            .Take(MostSuggestions)
+            .Select(t => new Suggestion(t, () => TagsText = string.Join(", ", chosen.Append(t)) + ", "))
+            .ToList();
+    }
 
     private void FillFromCatalogue()
     {
@@ -214,20 +269,23 @@ public sealed partial class EditBookViewModel(
             WordsPerPage = ReadNumber(WordsPerPage, "words per page"),
             TotalWords = ReadNumber(TotalWords, "total words"),
             CoverFile = CoverFile,
+            SeriesName = SeriesName,
+            SeriesNumber = ReadSeriesNumber(),
             OpenLibraryKey = _original is null ? _found?.WorkKey : _original.OpenLibraryKey,
         };
         var mode = TracksPercent ? TrackingMode.Percent : TrackingMode.Page;
+        var tags = TrackerService.ParseTags(TagsText);
 
         if (_original is null)
         {
             var start = string.IsNullOrWhiteSpace(StartPosition) ? 0 : ProgressLogger.ParsePosition(StartPosition, mode);
             await tracker.AddBookAsync(book, IsReadingNow
                 ? new NewReadThrough(ReadingStatus.Reading, mode, start, StartDay())
-                : new NewReadThrough(ReadingStatus.WantToRead, mode));
+                : new NewReadThrough(ReadingStatus.WantToRead, mode), tags);
         }
         else
         {
-            await tracker.UpdateBookAsync(book, mode);
+            await tracker.UpdateBookAsync(book, mode, tags);
             if (_original.CoverFile != book.CoverFile)
                 covers.Delete(_original.CoverFile);
         }
@@ -263,6 +321,11 @@ public sealed partial class EditBookViewModel(
         CoverFile = file;
     });
 
+    private double? ReadSeriesNumber() =>
+        string.IsNullOrWhiteSpace(SeriesNumber) ? null
+        : double.TryParse(SeriesNumber.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var number) ? number
+        : throw new TrackerException("The number in the series must be a number, such as 2 or 1.5.");
+
     private static int? ReadNumber(string? text, string name)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -273,4 +336,13 @@ public sealed partial class EditBookViewModel(
             ? number
             : throw new TrackerException($"The {name} must be a whole number.");
     }
+}
+
+/// <summary>Something already in use, offered so it need not be typed again.</summary>
+public sealed partial class Suggestion(string text, Action use)
+{
+    public string Text => text;
+
+    [RelayCommand]
+    private void Use() => use();
 }

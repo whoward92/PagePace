@@ -15,8 +15,11 @@
     </ContentPage.ToolbarItems>
 
     <Grid MaximumWidthRequest="720" Padding="16,16,16,0" RowDefinitions="Auto,Auto,*" RowSpacing="8">
-        <SearchBar Placeholder="Title, author or ISBN" Text="{Binding SearchText}" />
-        <Picker Title="Show" Grid.Row="1" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" />
+        <SearchBar Placeholder="Title, author, series, tag or ISBN" Text="{Binding SearchText}" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Picker Title="Show" AutomationId="FilterStatus" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" />
+            <Picker Title="Tag" Grid.Column="1" AutomationId="FilterTag" IsVisible="{Binding HasTags}" ItemsSource="{Binding TagFilters}" SelectedItem="{Binding SelectedTag}" />
+        </Grid>
 
         <CollectionView Grid.Row="2" ItemsSource="{Binding Rows}" SelectionMode="None">
             <CollectionView.ItemsLayout>
@@ -36,6 +39,7 @@
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label Style="{StaticResource CardTitle}" Text="{Binding Title}" />
                                 <Label MaxLines="1" Style="{StaticResource Muted}" Text="{Binding Authors}" />
+                                <Label IsVisible="{Binding IsInSeries}" MaxLines="1" Style="{StaticResource Muted}" Text="{Binding Series}" />
                                 <Label Style="{StaticResource Muted}" Text="{Binding Summary}" />
                             </VerticalStackLayout>
                             <ImageButton Grid.Column="2" AutomationId="OpenBook" Command="{Binding OpenCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="{Binding Title, StringFormat='Open {0}'}" Source="open.png" VerticalOptions="Center" WidthRequest="44" />

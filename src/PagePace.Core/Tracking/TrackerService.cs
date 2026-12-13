@@ -14,6 +14,9 @@ public sealed record NewReadThrough(
 /// <summary>Every change to books and reading history goes through here, so the rules hold everywhere.</summary>
 public sealed partial class TrackerService(PagePaceDatabase database, TimeProvider clock)
 {
+    /// <summary>Raised after anything was saved. Can come on any thread.</summary>
+    public event Action? Changed;
+
     /// <summary>A shorter break than this is ordinary reading rhythm, so resuming keeps the pace history.</summary>
     private static readonly TimeSpan BreakThatResetsPace = TimeSpan.FromDays(3);
 
@@ -30,7 +33,7 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
 
     // ---- Books ----------------------------------------------------------------------------
 
-    public async Task<int> AddBookAsync(Book book, NewReadThrough reading)
+    public async Task<int> AddBookAsync(Book book, NewReadThrough reading, IReadOnlyList<string>? tags = null)
     {
         Require(reading.Status is ReadingStatus.WantToRead or ReadingStatus.Reading,
             "Add the book as want to read or reading.");
@@ -58,12 +61,14 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
             readThrough.BookId = book.Id;
             readThrough.QueueOrder = NextQueueOrder(c);
             c.Insert(readThrough);
+            SetTags(c, book.Id, tags ?? []);
         }).ConfigureAwait(false);
         return book.Id;
     }
 
     /// <summary>Saves book details. Existing entries must still fit the new page count.</summary>
-    public async Task UpdateBookAsync(Book book, TrackingMode currentMode)
+    /// <param name="tags">Replaces the book's tags, or leaves them alone when null.</param>
+    public async Task UpdateBookAsync(Book book, TrackingMode currentMode, IReadOnlyList<string>? tags = null)
     {
         Clean(book);
         await WriteAsync(c =>
@@ -88,12 +93,18 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
 
             book.CreatedUtc = stored.CreatedUtc;
             c.Update(book);
+            if (tags is not null)
+                SetTags(c, book.Id, tags);
         }).ConfigureAwait(false);
     }
 
-    /// <summary>Deletes the book with all its read-throughs and sessions.</summary>
+    /// <summary>Deletes the book with all its read-throughs, sessions and notes.</summary>
     public Task DeleteBookAsync(int bookId) =>
-        WriteAsync(c => c.Delete<Book>(bookId));
+        WriteAsync(c =>
+        {
+            c.Delete<Book>(bookId);
+            RemoveUnusedTags(c);
+        });
 
     // ---- Status ---------------------------------------------------------------------------
 
@@ -164,7 +175,11 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
                     $"You logged reading on {timeline.Entries[^1].Day:d MMM}, after that finish date.");
             }
 
-            if (!timeline.IsAtEnd)
+            if (readThrough.IsPlaceUnknown(sessions.Count))
+            {
+                readThrough.StartPosition = timeline.EndPosition;
+            }
+            else if (!timeline.IsAtEnd)
             {
                 // For an earlier day, use its last minute so it lands after everything logged that day.
                 var last = finishedOn == today
@@ -396,6 +411,7 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
     {
         var db = await database.GetConnectionAsync().ConfigureAwait(false);
         await db.RunInTransactionAsync(write).ConfigureAwait(false);
+        Changed?.Invoke();
     }
 
     private static (Book Book, ReadThrough ReadThrough, List<ReadingSession> Sessions) Load(
@@ -422,6 +438,7 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
         book.Title = book.Title.Trim();
         book.Authors = book.Authors.Trim();
         book.Isbn = string.IsNullOrWhiteSpace(book.Isbn) ? null : book.Isbn.Replace("-", "").Replace(" ", "");
+        book.SeriesName = string.IsNullOrWhiteSpace(book.SeriesName) ? null : book.SeriesName.Trim();
 
         Require(book.Title.Length > 0, "Give the book a title.");
         Require(book.TotalPages > 0, "Enter how many pages the book has.");
@@ -430,5 +447,7 @@ public sealed partial class TrackerService(PagePaceDatabase database, TimeProvid
             "The last reading page must be within the book's page count.");
         Require(book.WordsPerPage is null or (> 0 and <= 5000), "Words per page must be between 1 and 5000.");
         Require(book.TotalWords is null or (> 0 and <= 50_000_000), "That word count doesn't look right.");
+        Require(book.SeriesNumber is null || book.SeriesName is not null, "Name the series this book's number belongs to.");
+        Require(book.SeriesNumber is null or (>= 0 and <= 10_000), "The number in the series must be between 0 and 10,000.");
     }
 }

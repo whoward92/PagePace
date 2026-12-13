@@ -24,3 +24,9 @@ public enum SessionKind
     /// <summary>The reader went back to an earlier position. Moves the bookmark, counts no pages.</summary>
     MovedBack = 1,
 }
+
+public enum NoteKind
+{
+    Note = 0,
+    Quote = 1,
+}

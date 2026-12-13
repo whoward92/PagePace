@@ -13,9 +13,12 @@ public static class Routes
     public const string FindBook = "find-book";
     public const string Scan = "scan";
     public const string Timer = "timer";
+    public const string Note = "note";
+    public const string Import = "import";
 
     public const string BookId = "bookId";
     public const string SessionId = "sessionId";
+    public const string NoteId = "noteId";
     public const string Isbn = "isbn";
     public const string Found = "found";
 
@@ -41,6 +44,12 @@ public static class Routes
 
     public static Task ToEditSessionAsync(int bookId, int sessionId) =>
         GoAsync($"{Session}?{BookId}={bookId}&{SessionId}={sessionId}");
+
+    public static Task ToNewNoteAsync(int bookId) => GoAsync($"{Note}?{BookId}={bookId}");
+
+    public static Task ToEditNoteAsync(int bookId, int noteId) => GoAsync($"{Note}?{BookId}={bookId}&{NoteId}={noteId}");
+
+    public static Task ToImportAsync() => GoAsync(Import);
 
     public static Task ToFinishAsync(int bookId) => GoAsync($"{Finish}?{BookId}={bookId}");
 

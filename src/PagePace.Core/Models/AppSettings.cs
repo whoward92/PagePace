@@ -15,4 +15,7 @@ public sealed record AppSettings
 
     /// <summary>Books to finish each calendar year. 0 means no goal.</summary>
     public int YearlyBookGoal { get; init; }
+
+    /// <summary>When to be reminded on days without reading, to the minute. Null means never.</summary>
+    public TimeOnly? ReminderAt { get; init; }
 }

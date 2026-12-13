@@ -16,6 +16,8 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.Settings, typeof(SettingsPage));
         Routing.RegisterRoute(Routes.FindBook, typeof(FindBookPage));
         Routing.RegisterRoute(Routes.Timer, typeof(TimerPage));
+        Routing.RegisterRoute(Routes.Note, typeof(NotePage));
+        Routing.RegisterRoute(Routes.Import, typeof(ImportPage));
 #if ANDROID
         Routing.RegisterRoute(Routes.Scan, typeof(ScanPage));
 #endif

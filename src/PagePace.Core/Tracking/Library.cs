@@ -16,6 +16,8 @@ public sealed record ReadThroughView(
     public FinishByPlan? FinishBy { get; init; }
 
     public double WordsRead => Timeline.PagesRead * WordsPerPage;
+
+    public bool IsPlaceUnknown => ReadThrough.IsPlaceUnknown(Timeline.Entries.Count);
 }
 
 /// <summary>A book with its read-throughs, newest first. There is always at least one.</summary>
@@ -24,6 +26,16 @@ public sealed record BookView(Book Book, IReadOnlyList<ReadThroughView> ReadThro
     public ReadThroughView Current => ReadThroughs[0];
 
     public ReadingStatus Status => Current.ReadThrough.Status;
+
+    /// <summary>Last time anything was logged, or when tracking began.</summary>
+    public DateTime LastActive =>
+        Current.Timeline.Entries.Select(e => e.Session.LoggedLocal).Append(Current.ReadThrough.TrackedFromLocal).Max();
+
+    /// <summary>In alphabetical order.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>In the order they fall in the book, then those with no place given.</summary>
+    public IReadOnlyList<Note> Notes { get; init; } = [];
 }
 
 /// <param name="Slot">Null when it is too far off, or there is no pace to go on.</param>
@@ -86,6 +98,25 @@ public sealed class Library
         return waiting.Zip(slots, (view, slot) => new QueuedBook(view, slot)).ToList();
     }
 
+    /// <summary>Every tag in use, in alphabetical order.</summary>
+    public IReadOnlyList<string> Tags => Books.SelectMany(b => b.Tags).Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>Every series in use, in alphabetical order.</summary>
+    public IReadOnlyList<string> SeriesNames =>
+        Books.Select(b => b.Book.SeriesName).OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>The books of a series in reading order, with unnumbered ones last.</summary>
+    public IReadOnlyList<BookView> Series(string? name) =>
+        name is null
+            ? []
+            : Books.Where(b => string.Equals(b.Book.SeriesName, name, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(b => b.Book.SeriesNumber ?? double.MaxValue)
+                .ThenBy(b => b.Book.Title, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
     public BookView? Find(int bookId) => Books.FirstOrDefault(b => b.Book.Id == bookId);
 
     /// <summary>Pages and words read between two reading days, inclusive.</summary>
@@ -126,6 +157,10 @@ public sealed class Library
         var usualPace = PaceOrGoal(historicPace, settings) / Math.Max(1, readingCount);
         var usualSpeed = PagesPerHour(timelines.Values.SelectMany(t => t.Entries));
 
+        var tagNames = data.Tags.ToDictionary(t => t.Id, t => t.Name);
+        var tags = data.BookTags.ToLookup(t => t.BookId, t => tagNames[t.TagId]);
+        var notes = data.Notes.ToLookup(n => n.BookId);
+
         var books = data.Books
             .Where(b => readThroughs[b.Id].Any())
             .Select(book => new BookView(
@@ -133,7 +168,14 @@ public sealed class Library
                 readThroughs[book.Id]
                     .OrderByDescending(r => r.Id)
                     .Select(r => ViewOf(book, r))
-                    .ToList()))
+                    .ToList())
+            {
+                Tags = tags[book.Id].Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+                Notes = notes[book.Id]
+                    .OrderBy(n => n.Position is { } position ? BookMath.ToPages(book, n.PositionUnit, position) : double.MaxValue)
+                    .ThenBy(n => n.Id)
+                    .ToList(),
+            })
             .ToList();
 
         return new Library(books, settings, today, data.Timer, historicPace);
