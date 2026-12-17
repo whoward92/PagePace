@@ -30,6 +30,9 @@
     <AndroidPackageFormats Condition="'$(Configuration)' == 'Release'">aab;apk</AndroidPackageFormats>
   </PropertyGroup>
 
+  <!-- Play upload key. Local only: copy signing.props.example to signing.props. Absent on CI, so builds stay debug-signed. -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\signing.props" Condition="Exists('$(MSBuildThisFileDirectory)..\..\signing.props')" />
+
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#24504A" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#24504A" BaseSize="128,128" />
