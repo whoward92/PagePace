@@ -16,8 +16,8 @@
     <ApplicationTitle>PagePace</ApplicationTitle>
     <!-- Cannot change once the app is published. -->
     <ApplicationId>com.willhoward.pagepace</ApplicationId>
-    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
 
     <WindowsPackageType>None</WindowsPackageType>
 
