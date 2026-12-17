@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Release signing for Google Play. Copy to signing.props (git-ignored) in the repo root.
+    The passwords are read from environment variables, so no secret is ever in a file.
+    Set them for the shell you build in:
+      $env:PAGEPACE_KEYSTORE_PASSWORD = '...'
+      $env:PAGEPACE_KEY_PASSWORD = '...'   # often the same as the keystore password
+  -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release'">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(MSBuildThisFileDirectory)pagepace.keystore</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>pagepace</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>env:PAGEPACE_KEYSTORE_PASSWORD</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>env:PAGEPACE_KEY_PASSWORD</AndroidSigningKeyPass>
+  </PropertyGroup>
+</Project>

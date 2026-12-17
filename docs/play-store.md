@@ -27,8 +27,7 @@ Decisions settled with the owner:
 1. Merge this docs PR. Turn on GitHub Pages (Settings, Pages, deploy from `main`, `/docs`). Check the privacy URL loads.
 2. Create the Play Console organization account and payments profile. Set the project email and business details.
 3. Freeze features. Bump to `1.0.0`, `ApplicationVersion` 5 in `PagePace.App.csproj`.
-4. `dotnet publish src/PagePace.App -f net10.0-android -c Release`, signed with `pagepace.keystore`. Install the
-   result on a real phone and smoke test: barcode scan, cover photo, reminders after a reboot, Goodreads import,
+4. Sign and build (see Signing below), then install the APK on a real phone and smoke test: barcode scan, cover photo, reminders after a reboot, Goodreads import,
    backup and restore, upgrade from 0.4.0 data.
 5. Create the app in Play Console: name PagePace, paid, 3.99 GBP, all countries.
 6. Fill in: store listing (`docs/store-listing.md`), content rating, target audience 18+, Data safety, ads (none),
@@ -37,10 +36,28 @@ Decisions settled with the owner:
 8. Promote to Production. Review takes a few days.
 9. Later, separate PR: GitHub Actions release workflow, keystore in secrets.
 
+## Signing
+
+`pagepace.keystore` (alias `pagepace`) is in the repo root and git-ignored. Back it up offline and in a password manager:
+losing it means losing the ability to upload updates.
+
+1. Copy `signing.props.example` to `signing.props` (also git-ignored). It holds no secrets.
+2. Set the passwords in the shell you build in:
+
+```powershell
+$env:PAGEPACE_KEYSTORE_PASSWORD = '...'
+$env:PAGEPACE_KEY_PASSWORD = '...'
+```
+
+3. `dotnet publish src/PagePace.App -f net10.0-android -c Release`. The signed `.aab` and `.apk` are in
+   `src/PagePace.App/bin/Release/net10.0-android/`. Without `signing.props` the build is debug-signed, as on CI.
+
+An APK signed with the upload key will not install over one signed with the old debug key. Uninstall first, so back up
+your data before the smoke test.
+
 ## Assets still needed
 
-- 512x512 icon (from `appicon.svg`).
-- 1024x500 feature graphic.
+- Done: 512x512 icon and 1024x500 feature graphic, in `docs/play-assets/`.
 - 4 to 8 phone screenshots, taken on the owner's phone with sample books.
 
 ## Ongoing
