@@ -1,4 +1,4 @@
-# PagePace
+# Last Page By
 
 Reading tracker for Android and Windows. .NET 10 MAUI and SQLite, with all data kept on the device.
 
@@ -10,16 +10,18 @@ Reading tracker for Android and Windows. .NET 10 MAUI and SQLite, with all data 
 
 ## Layout
 
-- `src/PagePace.Core`: all logic and storage, with no MAUI reference. New rules go here, with tests.
-- `src/PagePace.App`: MAUI screens, view models and device services.
-- `tests/PagePace.Tests`: xUnit. `TestApp` gives each test a real temporary database and a clock it controls.
+- `website/site`: static marketing pages for lastpageby.com. `website/checkout`: Node service for Stripe and downloads; see its
+  `DEPLOY.md`.
+- `src/LastPageBy.Core`: all logic and storage, with no MAUI reference. New rules go here, with tests.
+- `src/LastPageBy.App`: MAUI screens, view models and device services.
+- `tests/LastPageBy.Tests`: xUnit. `TestApp` gives each test a real temporary database and a clock it controls.
 
 ## Commands
 
 ```powershell
-dotnet test tests/PagePace.Tests
-dotnet build src/PagePace.App -f net10.0-windows10.0.19041.0
-dotnet publish src/PagePace.App -f net10.0-android -c Release
+dotnet test tests/LastPageBy.Tests
+dotnet build src/LastPageBy.App -f net10.0-windows10.0.19041.0
+dotnet publish src/LastPageBy.App -f net10.0-android -c Release
 ```
 
 Check Android changes in a Release build. Trimming can break things that work in Debug.

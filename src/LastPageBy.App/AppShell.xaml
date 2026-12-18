@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="LastPageBy.App.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:LastPageBy.App.Views"
+    Title="Last Page By"
+    FlyoutBehavior="Disabled">
+
+    <TabBar>
+        <ShellContent Title="Home" ContentTemplate="{DataTemplate views:HomePage}" Icon="tab_home.png" Route="home" />
+        <ShellContent Title="Library" ContentTemplate="{DataTemplate views:LibraryPage}" Icon="tab_library.png" Route="library" />
+        <ShellContent Title="Up Next" ContentTemplate="{DataTemplate views:UpNextPage}" Icon="tab_up_next.png" Route="up-next" />
+        <ShellContent Title="Stats" ContentTemplate="{DataTemplate views:StatsPage}" Icon="tab_stats.png" Route="stats" />
+    </TabBar>
+
+</Shell>

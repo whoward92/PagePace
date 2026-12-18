@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LastPageBy.App/LastPageBy.App.csproj" />
+    <Project Path="src/LastPageBy.Core/LastPageBy.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LastPageBy.Tests/LastPageBy.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -2,7 +2,7 @@
 
 ## App name (30 max)
 
-PagePace
+Last Page By
 
 ## Short description (80 max)
 
@@ -10,13 +10,13 @@ Track your reading, see your pace, and know when you will finish. Private and of
 
 ## Full description (4000 max)
 
-PagePace is a reading tracker that keeps everything on your phone. No account, no ads, no analytics.
+Last Page By is a reading tracker that keeps everything on your phone. No account, no ads, no analytics.
 
-Log a reading session in seconds and PagePace works out the rest: pages read, your pace, and when you are likely to
+Log a reading session in seconds and Last Page By works out the rest: pages read, your pace, and when you are likely to
 finish the book you are on.
 
 READ AT YOUR OWN PACE
-- Log sessions by end page and PagePace works out the pages you read. Edit or backdate a session and the totals stay right.
+- Log sessions by end page and Last Page By works out the pages you read. Edit or backdate a session and the totals stay right.
 - See your pace and an estimated finish date for every book.
 - Daily page goal and yearly book goal, if you want them.
 - Streaks and charts that follow your reading day, which ends at 3am by default so late-night reading counts for the day it belongs to.
@@ -38,10 +38,10 @@ YOURS TO KEEP
 - Make a backup file whenever you like and restore it later.
 - One payment, no subscription, no ads.
 
-PagePace only goes online when you search for a book or scan a barcode, and then it sends just the title, author or
+Last Page By only goes online when you search for a book or scan a barcode, and then it sends just the title, author or
 ISBN and the app name to Open Library.
 
-Questions or problems: https://github.com/whoward92/PagePace/issues
+Questions or problems: https://lastpageby.com/support
 
 ## Category
 
@@ -54,9 +54,9 @@ Reading tracker, book tracker
 ## Contact
 
 - Email: willhoward400@gmail.com
-- Website: https://github.com/whoward92/PagePace
-- Privacy policy: https://whoward92.github.io/PagePace/privacy
+- Website: https://lastpageby.com
+- Privacy policy: https://lastpageby.com/privacy
 
 ## What's new (first release)
 
-First release of PagePace.
+First release of Last Page By.
