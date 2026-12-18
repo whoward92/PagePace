@@ -1,0 +1,8 @@
+# Append to the existing Caddyfile on the VPS.
+lastpageby.com {
+    reverse_proxy lastpageby_web:8080
+}
+
+www.lastpageby.com, lastpageby.app, lastpageby.co.uk {
+    redir https://lastpageby.com{uri} permanent
+}

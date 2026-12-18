@@ -1,0 +1,17 @@
+{
+  "name": "lastpageby-checkout",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Last Page By site, checkout and downloads",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "stripe": "^17.5.0"
+  }
+}

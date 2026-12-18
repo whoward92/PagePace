@@ -1,0 +1,29 @@
+# Goes to /docker/lastpageby/docker-compose.yml on the VPS.
+# Joins the existing Caddy's network so it can reach this container by name.
+name: lastpageby
+
+services:
+  lastpageby:
+    build:
+      context: ./api
+    image: lastpageby-web
+    container_name: lastpageby_web
+    env_file:
+      - .env
+    volumes:
+      - /srv/lastpageby/site:/data/site:ro
+      - /srv/lastpageby/downloads:/data/downloads:ro
+    networks:
+      - marf
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  marf:
+    external: true
+    name: marfsitemanager_default
