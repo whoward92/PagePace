@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:LoadingPage
+    x:Class="LastPageBy.App.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LastPageBy.App.Controls"
+    xmlns:views="clr-namespace:LastPageBy.App.Views"
+    xmlns:vm="clr-namespace:LastPageBy.App.ViewModels"
+    x:DataType="vm:LibraryViewModel"
+    Title="Library"
+    SafeAreaEdges="All">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding AddBookCommand}" IconImageSource="add.png" Text="Add book" />
+    </ContentPage.ToolbarItems>
+
+    <Grid MaximumWidthRequest="720" Padding="16,16,16,0" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+        <SearchBar Placeholder="Title, author, series, tag or ISBN" Text="{Binding SearchText}" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Picker Title="Show" AutomationId="FilterStatus" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" />
+            <Picker Title="Tag" Grid.Column="1" AutomationId="FilterTag" IsVisible="{Binding HasTags}" ItemsSource="{Binding TagFilters}" SelectedItem="{Binding SelectedTag}" />
+        </Grid>
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Rows}" SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout ItemSpacing="10" Orientation="Vertical" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.EmptyView>
+                <Label HorizontalTextAlignment="Center" Margin="0,32" Style="{StaticResource Muted}" Text="{Binding EmptyText}" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:LibraryRow">
+                    <Border Padding="12" Style="{StaticResource Card}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="14">
+                            <controls:CoverView BookTitle="{Binding Title}" CoverPath="{Binding CoverPath}" HeightRequest="72" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Style="{StaticResource CardTitle}" Text="{Binding Title}" />
+                                <Label MaxLines="1" Style="{StaticResource Muted}" Text="{Binding Authors}" />
+                                <Label IsVisible="{Binding IsInSeries}" MaxLines="1" Style="{StaticResource Muted}" Text="{Binding Series}" />
+                                <Label Style="{StaticResource Muted}" Text="{Binding Summary}" />
+                            </VerticalStackLayout>
+                            <ImageButton Grid.Column="2" AutomationId="OpenBook" Command="{Binding OpenCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="{Binding Title, StringFormat='Open {0}'}" Source="open.png" VerticalOptions="Center" WidthRequest="44" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</views:LoadingPage>

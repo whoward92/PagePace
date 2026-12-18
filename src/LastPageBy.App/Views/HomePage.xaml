@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:LoadingPage
+    x:Class="LastPageBy.App.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:LastPageBy.App.Controls"
+    xmlns:views="clr-namespace:LastPageBy.App.Views"
+    xmlns:vm="clr-namespace:LastPageBy.App.ViewModels"
+    x:DataType="vm:HomeViewModel"
+    Title="Last Page By"
+    SafeAreaEdges="All">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Command="{Binding AddBookCommand}" IconImageSource="add.png" Text="Add book" />
+        <ToolbarItem Command="{Binding OpenSettingsCommand}" IconImageSource="settings.png" Text="Settings" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout MaximumWidthRequest="720" Padding="16" Spacing="16">
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Muted}" Text="Pages today" />
+                        <Label AutomationId="TodayPages" Style="{StaticResource BigNumber}" Text="{Binding TodayPages}" />
+                        <Label AutomationId="DailyGoal" IsVisible="{Binding HasDailyGoal}" Style="{StaticResource Muted}" Text="{Binding DailyGoalText}" />
+                        <ProgressBar IsVisible="{Binding HasDailyGoal}" Margin="0,4" Progress="{Binding DailyGoalFraction}" />
+                        <Label AutomationId="TodayWords" Style="{StaticResource Muted}" Text="{Binding TodayWords}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Muted}" Text="Last 7 days" />
+                        <Label AutomationId="WeekPages" Style="{StaticResource BigNumber}" Text="{Binding WeekPages}" />
+                        <Label Style="{StaticResource Muted}" Text="{Binding WeekWords}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border IsVisible="{Binding HasStreakOrGoal}" Padding="16,12" Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+                    <VerticalStackLayout>
+                        <Label AutomationId="Streak" Style="{StaticResource Emphasis}" Text="{Binding StreakText}" />
+                        <Label AutomationId="StreakHint" Style="{StaticResource Muted}" Text="{Binding StreakHint}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1" IsVisible="{Binding HasYearGoal}">
+                        <Label AutomationId="YearGoal" Style="{StaticResource Emphasis}" Text="{Binding YearText}" />
+                        <Label AutomationId="YearGoalHint" Style="{StaticResource Muted}" Text="{Binding YearHint}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <VerticalStackLayout IsVisible="{Binding IsEmpty}" Padding="0,32" Spacing="12">
+                <Label HorizontalTextAlignment="Center" Style="{StaticResource SectionTitle}" Text="Nothing on the go" />
+                <Label HorizontalTextAlignment="Center" Style="{StaticResource Muted}" Text="Add a book you're reading, or start one from your library." />
+                <Button Command="{Binding AddBookCommand}" HorizontalOptions="Center" Text="Add a book" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Books}" Spacing="12">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CurrentBookRow">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="12">
+                                <Grid ColumnDefinitions="64,*,Auto" ColumnSpacing="14">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                                    </Grid.GestureRecognizers>
+                                    <controls:CoverView BookTitle="{Binding Title}" CoverPath="{Binding CoverPath}" HeightRequest="96" VerticalOptions="Start" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                        <Label Style="{StaticResource CardTitle}" Text="{Binding Title}" />
+                                        <Label MaxLines="1" Style="{StaticResource Muted}" Text="{Binding Authors}" />
+                                        <ProgressBar Margin="0,4" Progress="{Binding Fraction}" />
+                                        <Label Style="{StaticResource Muted}" Text="{Binding Position}" />
+                                        <Label Style="{StaticResource Emphasis}" Text="{Binding Headline}" />
+                                        <Label IsVisible="{Binding HasDetail}" Style="{StaticResource Muted}" Text="{Binding Detail}" />
+                                        <Label AutomationId="FinishBy" IsVisible="{Binding HasFinishBy}" Style="{StaticResource Body}" Text="{Binding FinishBy}" />
+                                    </VerticalStackLayout>
+                                    <ImageButton Grid.Column="2" AutomationId="OpenBook" Command="{Binding OpenCommand}" HeightRequest="44" Padding="11" SemanticProperties.Description="{Binding Title, StringFormat='Open {0}'}" Source="open.png" VerticalOptions="Center" WidthRequest="44" />
+                                </Grid>
+                                <Button Command="{Binding PauseCommand}" HorizontalOptions="Start" IsVisible="{Binding IsStalled}" Style="{StaticResource QuietButton}" Text="Pause this book" />
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" IsVisible="{Binding CanLog}">
+                                    <Entry AutomationId="NewPosition" Keyboard="Numeric" Placeholder="{Binding Placeholder}" ReturnCommand="{Binding UpdateCommand}" ReturnType="Done" Text="{Binding NewPosition}" />
+                                    <Button Grid.Column="1" AutomationId="UpdatePosition" Command="{Binding UpdateCommand}" Text="Update" />
+                                    <ImageButton Grid.Column="2" AutomationId="StartTimer" Command="{Binding StartTimerCommand}" HeightRequest="44" IsVisible="{Binding CanStartTimer}" Padding="8" SemanticProperties.Description="{Binding Title, StringFormat='Time reading {0}'}" Source="timer.png" WidthRequest="44" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsTimed}">
+                                    <Label AutomationId="TimerText" Style="{StaticResource Body}" Text="{Binding TimerText}" VerticalOptions="Center" />
+                                    <Button Grid.Column="1" AutomationId="OpenTimer" Command="{Binding OpenTimerCommand}" Text="Open timer" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</views:LoadingPage>

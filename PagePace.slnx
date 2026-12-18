@@ -1,9 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/PagePace.App/PagePace.App.csproj" />
-    <Project Path="src/PagePace.Core/PagePace.Core.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/PagePace.Tests/PagePace.Tests.csproj" />
-  </Folder>
-</Solution>

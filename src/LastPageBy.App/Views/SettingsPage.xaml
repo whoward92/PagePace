@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<views:LoadingPage
+    x:Class="LastPageBy.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:LastPageBy.App.Views"
+    xmlns:vm="clr-namespace:LastPageBy.App.ViewModels"
+    x:DataType="vm:SettingsViewModel"
+    Title="Settings"
+    SafeAreaEdges="All">
+
+    <ScrollView>
+        <VerticalStackLayout MaximumWidthRequest="720" Padding="16" Spacing="16">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Style="{StaticResource SectionTitle}" Text="Goals" />
+                    <Label Style="{StaticResource Muted}" Text="Leave a box empty for no goal." />
+                    <Label Style="{StaticResource Muted}" Text="Pages a day" />
+                    <Entry AutomationId="DailyPageGoal" Keyboard="Numeric" Placeholder="No goal" Text="{Binding DailyPageGoal}" />
+                    <Label Style="{StaticResource Muted}" Text="Books a year" />
+                    <Entry AutomationId="YearlyBookGoal" Keyboard="Numeric" Placeholder="No goal" Text="{Binding YearlyBookGoal}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Style="{StaticResource SectionTitle}" Text="Counting" />
+                    <Label Style="{StaticResource Muted}" Text="Words on a typical page" />
+                    <Entry AutomationId="WordsPerPage" Keyboard="Numeric" Text="{Binding WordsPerPage}" />
+                    <Label Style="{StaticResource Muted}" Text="Your reading day ends at. Reading before this counts for the evening before." />
+                    <Picker Title="Day ends at" ItemsSource="{Binding DayEndHours}" SelectedIndex="{Binding DayEndHour}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border IsVisible="{Binding CanRemind}" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout>
+                            <Label Style="{StaticResource SectionTitle}" Text="Daily reminder" />
+                            <Label Style="{StaticResource Muted}" Text="Skipped on days you've already read. Stops if you don't open Last Page By for two weeks." />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" AutomationId="ReminderSwitch" IsToggled="{Binding IsReminderOn}" SemanticProperties.Description="Daily reminder" VerticalOptions="Center" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsReminderOn}" Spacing="6">
+                        <Label Style="{StaticResource Muted}" Text="Remind me at. Your phone may show it up to an hour late." />
+                        <TimePicker AutomationId="ReminderTime" Time="{Binding ReminderTime}" />
+                    </VerticalStackLayout>
+                    <Label AutomationId="ReminderBlocked" IsVisible="{Binding IsReminderBlocked}" Style="{StaticResource Body}" Text="Notifications for Last Page By are turned off in your phone's settings, so reminders can't appear." />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button AutomationId="SaveSettings" Command="{Binding SaveCommand}" Text="Save" />
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource SectionTitle}" Text="Goodreads" />
+                    <Label Style="{StaticResource Muted}" Text="Bring in your shelves, ratings and reviews from a Goodreads export." />
+                    <Button AutomationId="OpenImport" Command="{Binding ImportCommand}" HorizontalOptions="Start" Style="{StaticResource QuietButton}" Text="Import from Goodreads" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource SectionTitle}" Text="Backup" />
+                    <Label Style="{StaticResource Muted}" Text="Your books live only on this device. Save a backup somewhere else in case you lose it. The file isn't encrypted." />
+                    <Button AutomationId="BackUp" Command="{Binding BackUpCommand}" HorizontalOptions="Start" Text="Save a backup" />
+                    <Button AutomationId="Restore" Command="{Binding RestoreCommand}" HorizontalOptions="Start" Style="{StaticResource DangerButton}" Text="Restore from a backup" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label HorizontalTextAlignment="Center" Style="{StaticResource Muted}" Text="{Binding Version}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</views:LoadingPage>
